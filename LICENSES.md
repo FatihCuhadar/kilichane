@@ -50,3 +50,8 @@ Yeni bir asset eklenince bu dosya, `CREDITS.md` ve `assets/licenses/` birlikte g
 | --- | --- | --- | --- |
 | Tavern | yd | CC0 | https://opengameart.org/content/tavern-0 — `assets/music/tavern.ogg` |
 | Peasant Theme | nihilocrat | CC0 | https://opengameart.org/content/peasant-theme — `assets/music/peasantry.ogg` |
+
+
+## Orijinal Kılıçhane pikselleri
+
+`assets/game/ore_stall.png`, `anvil_lv2.png`, `anvil_lv3.png`, `hammer.png`, `forge_bg.png`, `work_*.png`, `assets/ui/icon_stock.png`, `icon_anvil.png`, `icon_day.png`, `icon_flame.png`, `icon_hammer.png`, `icon_sep.png`, `bubble.png`, `bubble_tail.png`, `recipe_*.png` — bu proje için çizildi, CC0 1.0.

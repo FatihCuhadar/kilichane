@@ -9,7 +9,7 @@ const FIRE_POS := Vector2(136, 20)
 const ANVIL_POS := Vector2(148, 52)
 const SMITH_ANVIL := Vector2(180, 68)
 const SMITH_COUNTER := Vector2(150, 96)
-const MERCHANT_POS := Vector2(40, 96)
+const MERCHANT_POS := Vector2(36, 86)
 const DOOR_POS := Vector2(292, 120)
 const CUST_COUNTER := Vector2(176, 128)
 const DISPLAY := [Vector2(258, 40), Vector2(274, 40), Vector2(258, 52), Vector2(274, 52)]
@@ -21,6 +21,7 @@ var _summary_open: bool = false
 var _world: Node2D
 var _cam: Camera2D
 var _anvil_spr: Sprite2D
+var _anvil_fx: CPUParticles2D
 var _fire: AnimatedSprite2D
 var _smith
 var _merchant
@@ -34,7 +35,6 @@ var _hud_copper: Label
 var _hud_stock: Label
 var _hud_anvil: Label
 var _hud_day: Label
-var _log: Label
 var _tutorial: Label
 var _tooltip: Label
 var _btn_buy: Button
@@ -45,6 +45,12 @@ var _btn_forge: Button
 var _btn_sell: Button
 var _btn_upgrade: Button
 var _recipe_row: HBoxContainer
+var _recipe_icon: TextureRect
+var _recipe_name: Label
+var _btn_recipe_prev: Button
+var _btn_recipe_next: Button
+var _bubble_tail: TextureRect
+var _toast: Label
 var _happy: Texture2D
 var _angry: Texture2D
 
@@ -64,6 +70,8 @@ func _ready() -> void:
 	EventBus.recipe_unlocked.connect(_on_recipe_unlocked)
 	_on_state_refresh()
 	_on_tutorial(GameState.tutorial_step)
+	if not GameState.has_save():
+		GameState.save_game()
 	await get_tree().create_timer(0.5).timeout
 	_arrive_customer()
 
@@ -94,6 +102,8 @@ func _build_world() -> void:
 	add_child(_world)
 
 	_spr("res://assets/game/shop_bg.png", Vector2.ZERO)
+	if ResourceLoader.exists("res://assets/game/ore_stall.png"):
+		_spr("res://assets/game/ore_stall.png", Vector2(0, 48))
 
 	# Lights (warm forge pool + soft door fill).
 	if ResourceLoader.exists("res://assets/fx/light_cookie.png"):
@@ -180,7 +190,6 @@ func _build_hud() -> void:
 	UITheme.full_rect(_hud_root)
 	layer.add_child(_hud_root)
 
-	# Top stats bar (16px) — icons + numbers, no wrap.
 	var bar_style := StyleBoxFlat.new()
 	bar_style.bg_color = Color(0.10, 0.07, 0.05, 0.96)
 	bar_style.border_color = Color(0.45, 0.32, 0.16)
@@ -192,34 +201,42 @@ func _build_hud() -> void:
 	_hud_root.add_child(top)
 	var bar := HBoxContainer.new()
 	bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 2)
-	bar.add_theme_constant_override("separation", 3)
+	bar.add_theme_constant_override("separation", 2)
 	top.add_child(bar)
+
 	bar.add_child(UITheme.icon("res://assets/ui/icon_gold.png"))
 	_hud_gold = _stat(bar, "")
 	bar.add_child(UITheme.icon("res://assets/ui/icon_iron.png"))
 	_hud_iron = _stat(bar, "")
 	bar.add_child(UITheme.icon("res://assets/ui/icon_copper.png"))
 	_hud_copper = _stat(bar, "")
-	_hud_stock = _stat(bar, "Stok")
-	_hud_anvil = _stat(bar, "Örs")
-	_hud_day = _stat(bar, "Gün")
+	bar.add_child(UITheme.icon("res://assets/ui/icon_sep.png"))
+	bar.add_child(UITheme.icon("res://assets/ui/icon_stock.png"))
+	_hud_stock = _stat(bar, "")
+	bar.add_child(UITheme.icon("res://assets/ui/icon_anvil.png"))
+	_hud_anvil = _stat(bar, "")
+	bar.add_child(UITheme.icon("res://assets/ui/icon_day.png"))
+	_hud_day = _stat(bar, "")
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
-	var mute := UITheme.button("Ses", Vector2(28, 12), 9)
-	mute.pressed.connect(_on_mute)
-	bar.add_child(mute)
+	var settings_btn := UITheme.button("Ses", Vector2(28, 12), 9)
+	settings_btn.pressed.connect(_on_settings)
+	bar.add_child(settings_btn)
 
-	# Tutorial as a solid 12px banner under the stats, sitting on the wall face.
+	# Compact tutorial plate — not full-width, so the wall stays visible at the sides.
 	var tip := Panel.new()
-	tip.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	tip.offset_top = 16
-	tip.offset_bottom = 28
 	var tip_style := StyleBoxFlat.new()
 	tip_style.bg_color = Color(0.08, 0.05, 0.04, 0.94)
-	tip_style.border_color = Color(0.72, 0.55, 0.28)
-	tip_style.border_width_bottom = 1
+	tip_style.border_color = Color(0.85, 0.62, 0.28)
+	tip_style.set_border_width_all(1)
+	tip_style.content_margin_left = 6
+	tip_style.content_margin_right = 6
+	tip_style.content_margin_top = 2
+	tip_style.content_margin_bottom = 2
 	tip.add_theme_stylebox_override("panel", tip_style)
+	tip.position = Vector2(40, 18)
+	tip.size = Vector2(240, 14)
 	_hud_root.add_child(tip)
 	_tutorial = UITheme.label("", 9, UITheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	_tutorial.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -227,7 +244,7 @@ func _build_hud() -> void:
 	tip.add_child(_tutorial)
 	_tutorial.set_meta("panel", tip)
 
-	# Bottom dock: recipes + actions + log. 30px.
+	# Bottom dock 42px: paged recipe picker + action row, with padding.
 	var bot_style := StyleBoxFlat.new()
 	bot_style.bg_color = Color(0.10, 0.07, 0.05, 0.96)
 	bot_style.border_color = Color(0.45, 0.32, 0.16)
@@ -235,50 +252,66 @@ func _build_hud() -> void:
 	var bottom := Panel.new()
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.anchor_top = 1.0
-	bottom.offset_top = -30
+	bottom.offset_top = -42
 	bottom.offset_bottom = 0
 	bottom.add_theme_stylebox_override("panel", bot_style)
 	_hud_root.add_child(bottom)
 	var col := VBoxContainer.new()
-	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 2)
-	col.add_theme_constant_override("separation", 1)
+	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
+	col.add_theme_constant_override("separation", 3)
 	bottom.add_child(col)
 
 	_recipe_row = HBoxContainer.new()
 	_recipe_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_recipe_row.add_theme_constant_override("separation", 2)
+	_recipe_row.add_theme_constant_override("separation", 3)
 	col.add_child(_recipe_row)
+	_btn_recipe_prev = UITheme.button("<", Vector2(16, 12), 9)
+	_btn_recipe_prev.pressed.connect(func() -> void: _cycle_recipe(-1))
+	_recipe_row.add_child(_btn_recipe_prev)
+	_recipe_icon = UITheme.icon("")
+	_recipe_icon.custom_minimum_size = Vector2(14, 14)
+	_recipe_row.add_child(_recipe_icon)
+	_recipe_name = UITheme.label("Kısa Kılıç", 9, UITheme.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	_recipe_name.custom_minimum_size = Vector2(90, 12)
+	_recipe_name.mouse_filter = Control.MOUSE_FILTER_STOP
+	_recipe_row.add_child(_recipe_name)
+	_btn_recipe_next = UITheme.button(">", Vector2(16, 12), 9)
+	_btn_recipe_next.pressed.connect(func() -> void: _cycle_recipe(1))
+	_recipe_row.add_child(_btn_recipe_next)
 
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("separation", 3)
 	col.add_child(actions)
-	_btn_buy = UITheme.button("Demir", Vector2(44, 14), 9)
+	_btn_buy = UITheme.button("Demir", Vector2(44, 16), 9)
 	_btn_buy.pressed.connect(_on_buy_iron)
 	_hook_tip(_btn_buy, "Demir cevheri satın al.")
 	actions.add_child(_btn_buy)
-	_btn_buy_cu = UITheme.button("Bakır", Vector2(44, 14), 9)
+	_btn_buy_cu = UITheme.button("Bakır", Vector2(44, 16), 9)
 	_btn_buy_cu.pressed.connect(_on_buy_copper)
 	_hook_tip(_btn_buy_cu, "Bakır cevheri satın al.")
 	actions.add_child(_btn_buy_cu)
-	_btn_buy_coal = UITheme.button("Kömür", Vector2(44, 14), 9)
+	_btn_buy_coal = UITheme.button("Kömür", Vector2(44, 16), 9)
 	_btn_buy_coal.pressed.connect(_on_buy_coal)
 	actions.add_child(_btn_buy_coal)
-	_btn_smelt = UITheme.button("Çelik", Vector2(44, 14), 9)
+	_btn_smelt = UITheme.button("Çelik", Vector2(44, 16), 9)
 	_btn_smelt.pressed.connect(_on_smelt)
 	actions.add_child(_btn_smelt)
-	_btn_forge = UITheme.button("Döv", Vector2(56, 14), 9)
+	_btn_forge = UITheme.button("Döv", Vector2(48, 16), 9)
 	_btn_forge.pressed.connect(_on_forge)
 	actions.add_child(_btn_forge)
-	_btn_sell = UITheme.button("Teslim", Vector2(48, 14), 9)
+	_btn_sell = UITheme.button("Teslim", Vector2(48, 16), 9)
 	_btn_sell.pressed.connect(_on_sell)
 	actions.add_child(_btn_sell)
-	_btn_upgrade = UITheme.button("Örs", Vector2(60, 14), 9)
+	_btn_upgrade = UITheme.button("Örs", Vector2(52, 16), 9)
 	_btn_upgrade.pressed.connect(_on_upgrade)
 	actions.add_child(_btn_upgrade)
 
-	_log = UITheme.label("", 9, UITheme.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	col.add_child(_log)
+	_toast = UITheme.label("", 9, UITheme.GOOD, HORIZONTAL_ALIGNMENT_CENTER)
+	_toast.position = Vector2(8, 126)
+	_toast.size = Vector2(304, 12)
+	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_root.add_child(_toast)
 
 	_tooltip = UITheme.label("", 9, UITheme.CREAM, HORIZONTAL_ALIGNMENT_LEFT)
 	var tip_bg := Panel.new()
@@ -299,23 +332,36 @@ func _build_hud() -> void:
 
 	var bubble_panel := Panel.new()
 	bubble_panel.visible = false
-	var bstyle := StyleBoxFlat.new()
-	bstyle.bg_color = Color(0.08, 0.05, 0.04, 0.94)
-	bstyle.border_color = Color(0.72, 0.55, 0.28)
-	bstyle.set_border_width_all(1)
-	bstyle.content_margin_left = 4
-	bstyle.content_margin_right = 4
-	bstyle.content_margin_top = 2
-	bstyle.content_margin_bottom = 2
-	bubble_panel.add_theme_stylebox_override("panel", bstyle)
-	_bubble = UITheme.label("", 9, UITheme.CREAM)
+	var bstyle := StyleBoxTexture.new()
+	if ResourceLoader.exists("res://assets/ui/bubble.png"):
+		bstyle.texture = load("res://assets/ui/bubble.png")
+		bstyle.texture_margin_left = 5
+		bstyle.texture_margin_right = 5
+		bstyle.texture_margin_top = 5
+		bstyle.texture_margin_bottom = 5
+	else:
+		var fb := StyleBoxFlat.new()
+		fb.bg_color = Color(0.08, 0.05, 0.04, 0.94)
+		fb.border_color = Color(0.85, 0.62, 0.28)
+		fb.set_border_width_all(1)
+		bubble_panel.add_theme_stylebox_override("panel", fb)
+	if bstyle.texture:
+		bubble_panel.add_theme_stylebox_override("panel", bstyle)
+	_bubble = UITheme.label("", 9, UITheme.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 	_bubble.autowrap_mode = TextServer.AUTOWRAP_OFF
 	bubble_panel.add_child(_bubble)
 	_hud_root.add_child(bubble_panel)
 	_bubble.set_meta("panel", bubble_panel)
+	_bubble_tail = TextureRect.new()
+	_bubble_tail.visible = false
+	if ResourceLoader.exists("res://assets/ui/bubble_tail.png"):
+		_bubble_tail.texture = load("res://assets/ui/bubble_tail.png")
+	_bubble_tail.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_bubble_tail.size = Vector2(11, 7)
+	_hud_root.add_child(_bubble_tail)
 
 	_hud_root.add_child(_hotspot(Rect2(128, 16, 80, 80), "Örste döv", _on_forge))
-	_hud_root.add_child(_hotspot(Rect2(16, 40, 56, 72), "Toptancı", _on_buy_iron))
+	_hud_root.add_child(_hotspot(Rect2(2, 48, 86, 80), "Cevher toptancısı", _on_buy_iron))
 	_hud_root.add_child(_hotspot(Rect2(64, 108, 176, 28), "Tezgâh / teslim", _on_sell))
 
 
@@ -326,7 +372,7 @@ func _stat(parent: Control, caption: String) -> Label:
 	return val
 
 
-func _hook_tip(btn: Button, text: String) -> void:
+func _hook_tip(btn: Control, text: String) -> void:
 	btn.set_meta("tip", text)
 	if not bool(btn.get_meta("tip_hooked", false)):
 		btn.set_meta("tip_hooked", true)
@@ -334,7 +380,7 @@ func _hook_tip(btn: Button, text: String) -> void:
 		btn.mouse_exited.connect(_hide_tip)
 
 
-func _on_btn_hover(btn: Button) -> void:
+func _on_btn_hover(btn: Control) -> void:
 	_show_tip(String(btn.get_meta("tip", "")), btn)
 
 
@@ -379,9 +425,9 @@ func _on_state_refresh(_arg: Variant = null) -> void:
 	_hud_gold.text = str(GameState.gold)
 	_hud_iron.text = str(GameState.iron())
 	_hud_copper.text = str(GameState.copper())
-	_hud_stock.text = "Stok %d" % GameState.stock_count()
-	_hud_anvil.text = "Örs %d" % GameState.anvil_level
-	_hud_day.text = "Gün %d (%d/%d)" % [GameState.day, GameState.customers_today, GameState.customers_per_day]
+	_hud_stock.text = str(GameState.stock_count())
+	_hud_anvil.text = str(GameState.anvil_level)
+	_hud_day.text = "%d (%d/%d)" % [GameState.day, GameState.customers_today, GameState.customers_per_day]
 	_btn_buy.disabled = _busy() or not GameState.can_buy_iron()
 	_btn_buy.text = "Demir %d" % GameState.iron_price()
 	_btn_buy_cu.visible = GameState.copper_unlocked()
@@ -421,20 +467,31 @@ func _recipe_tip(id: String) -> String:
 	return "%s: %s. Taban %d altın." % [GameState.recipe_name(id), " + ".join(bits), int(rec.get("base_price", 0))]
 
 
+func _cycle_recipe(dir: int) -> void:
+	var ids: Array = GameState.unlocked_ids()
+	if ids.is_empty():
+		return
+	var i := ids.find(GameState.selected_recipe)
+	if i < 0:
+		i = 0
+	i = (i + dir + ids.size()) % ids.size()
+	GameState.select_recipe(String(ids[i]))
+	_on_state_refresh()
+
+
 func _rebuild_recipes() -> void:
-	for c in _recipe_row.get_children():
-		c.queue_free()
-	for rec in GameState.recipes:
-		var id := String(rec.get("id", ""))
-		if not GameState.is_unlocked(id):
-			continue
-		var b := UITheme.button(String(rec.get("name", id)), Vector2(54, 12), 9)
-		if GameState.selected_recipe == id:
-			b.disabled = true
-			b.modulate = Color(1, 0.95, 0.7)
-		b.pressed.connect(func() -> void: GameState.select_recipe(id); _on_state_refresh())
-		_hook_tip(b, _recipe_tip(id))
-		_recipe_row.add_child(b)
+	var id := GameState.selected_recipe
+	_recipe_name.text = GameState.recipe_name(id)
+	_hook_tip(_recipe_name, _recipe_tip(id))
+	var icon_path := "res://assets/ui/recipe_%s.png" % id
+	if ResourceLoader.exists(icon_path):
+		_recipe_icon.texture = load(icon_path)
+	else:
+		_recipe_icon.texture = null
+	var ids: Array = GameState.unlocked_ids()
+	var many := ids.size() > 1
+	_btn_recipe_prev.disabled = not many
+	_btn_recipe_next.disabled = not many
 
 
 func _refresh_display() -> void:
@@ -465,6 +522,25 @@ func _refresh_anvil_sprite() -> void:
 	elif GameState.anvil_level >= 2 and ResourceLoader.exists("res://assets/game/anvil_lv2.png"):
 		path = "res://assets/game/anvil_lv2.png"
 	_anvil_spr.texture = load(path)
+	if _anvil_fx == null:
+		_anvil_fx = CPUParticles2D.new()
+		_anvil_fx.position = ANVIL_POS + Vector2(16, 6)
+		_anvil_fx.amount = 18
+		_anvil_fx.lifetime = 0.9
+		_anvil_fx.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		_anvil_fx.emission_sphere_radius = 10.0
+		_anvil_fx.direction = Vector2(0, -1)
+		_anvil_fx.spread = 80.0
+		_anvil_fx.gravity = Vector2(0, -18)
+		_anvil_fx.initial_velocity_min = 8.0
+		_anvil_fx.initial_velocity_max = 22.0
+		_anvil_fx.scale_amount_min = 0.6
+		_anvil_fx.scale_amount_max = 1.4
+		_world.add_child(_anvil_fx)
+	_anvil_fx.emitting = GameState.anvil_level >= 2
+	_anvil_fx.color = Color(0.55, 0.75, 1.0) if GameState.anvil_level >= 2 else Color(1, 0.7, 0.3)
+	if GameState.anvil_level >= 3:
+		_anvil_fx.color = Color(1.0, 0.82, 0.30)
 
 
 func _refresh_bubble() -> void:
@@ -472,17 +548,25 @@ func _refresh_bubble() -> void:
 	if _forging or _order == null or not _customer.visible or _customer.position.distance_to(CUST_COUNTER) > 8.0:
 		_bubble.visible = false
 		panel.visible = false
+		_bubble_tail.visible = false
 		return
 	_bubble.text = _order.request_label(GameState.recipe_name(_order.recipe_id))
 	_bubble.visible = true
 	panel.visible = true
+	_bubble_tail.visible = true
 	var sz := _bubble.get_minimum_size()
-	panel.size = Vector2(maxf(sz.x + 10, 48), maxf(sz.y + 6, 12))
-	_bubble.position = Vector2(5, 3)
-	_bubble.size = Vector2(panel.size.x - 10, panel.size.y - 6)
+	panel.size = Vector2(maxf(sz.x + 12, 52), maxf(sz.y + 8, 14))
+	_bubble.position = Vector2(6, 3)
+	_bubble.size = Vector2(panel.size.x - 12, panel.size.y - 6)
+	var cx := _customer.position.x + 8.0
+	var top := _customer.position.y
 	panel.position = Vector2(
-		clampf(_customer.position.x - panel.size.x * 0.3, 4, 320 - panel.size.x - 4),
-		maxf(_customer.position.y - panel.size.y - 6, 30)
+		clampf(cx - panel.size.x * 0.5, 4, 320 - panel.size.x - 4),
+		maxf(top - panel.size.y - 8, 18)
+	)
+	_bubble_tail.position = Vector2(
+		clampf(cx - 5.0, panel.position.x + 4, panel.position.x + panel.size.x - 15),
+		panel.position.y + panel.size.y - 1
 	)
 
 
@@ -501,18 +585,26 @@ func _on_tutorial(step: int) -> void:
 	else:
 		tip_panel.visible = true
 		_tutorial.text = String(texts.get(step, ""))
+		var w := clampf(_tutorial.get_minimum_size().x + 16, 80, 280)
+		tip_panel.size = Vector2(w, 14)
+		tip_panel.position = Vector2((320.0 - w) * 0.5, 18)
 
 
 func _on_message(text: String, kind: String) -> void:
-	_log.text = text
-	_log.add_theme_color_override("font_color", UITheme.BAD if kind == "error" else UITheme.GOOD)
+	_toast.text = text
+	_toast.add_theme_color_override("font_color", UITheme.BAD if kind == "error" else UITheme.GOOD)
+	_toast.modulate.a = 1.0
+	var tw := create_tween()
+	tw.tween_property(_toast, "modulate:a", 0.0, 0.4).set_delay(2.0)
 
 
 func _on_anvil(level: int) -> void:
 	_on_state_refresh()
-	FX.flash(Color(1, 0.85, 0.4, 0.4), 0.28)
-	FX.shake(5.0, 0.28)
-	FX.popup("ÖRS SV.%d!" % level, Vector2(150, 70), UITheme.GOLD)
+	FX.flash(Color(1, 0.85, 0.4, 0.45), 0.4)
+	FX.shake(6.0, 0.35)
+	FX.sparks(ANVIL_POS + Vector2(16, 8), _world)
+	FX.sparks(ANVIL_POS + Vector2(20, 4), _world)
+	FX.popup("ÖRS SV.%d!" % level, Vector2(140, 58), UITheme.GOLD)
 
 
 func _on_recipe_unlocked(id: String) -> void:
@@ -520,8 +612,11 @@ func _on_recipe_unlocked(id: String) -> void:
 	_on_state_refresh()
 
 
-func _on_mute() -> void:
-	AudioManager.toggle_mute()
+func _on_settings() -> void:
+	if _busy():
+		return
+	AudioManager.play("select")
+	add_child(preload("res://scenes/ui/SettingsPanel.gd").new())
 
 
 func _on_buy_iron() -> void:
@@ -636,6 +731,7 @@ func _depart_customer() -> void:
 	_bubble.visible = false
 	var panel: Panel = _bubble.get_meta("panel")
 	panel.visible = false
+	_bubble_tail.visible = false
 	_order = null
 	EventBus.order_changed.emit()
 	_on_state_refresh()

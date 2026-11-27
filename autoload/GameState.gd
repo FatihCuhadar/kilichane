@@ -3,6 +3,7 @@ extends Node
 
 const STARTING_GOLD := 50
 const TUTORIAL_DONE := 5
+const SAVE_PATH := "user://kilichane_save.json"
 
 var gold: int = STARTING_GOLD
 var materials: Dictionary = {"iron": 0, "copper": 0, "coal": 0, "steel": 0}
@@ -252,6 +253,7 @@ func smelt_steel() -> bool:
 	materials["steel"] = steel() + 1
 	EventBus.inventory_changed.emit()
 	EventBus.message_sent.emit("Çelik külçe eritildi.", "ok")
+	save_game()
 	return true
 
 
@@ -279,6 +281,7 @@ func buy_material(mat: String) -> bool:
 	EventBus.message_sent.emit("%s alındı (−%d altın)." % [pretty, price], "ok")
 	if mat == "iron" and iron() >= 2:
 		advance_tutorial(1)
+	save_game()
 	return true
 
 
@@ -332,6 +335,7 @@ func finish_forge(recipe_id: String, scores: Array) -> Dictionary:
 	if wasted:
 		EventBus.message_sent.emit("İş bozuldu, cevher kayboldu. (Kötü iş, fire)", "error")
 		EventBus.forge_finished.emit(recipe_id, quality, true)
+		save_game()
 		return result
 	stock.append({"recipe_id": recipe_id, "quality": quality})
 	EventBus.inventory_changed.emit()
@@ -341,6 +345,7 @@ func finish_forge(recipe_id: String, scores: Array) -> Dictionary:
 	)
 	EventBus.forge_finished.emit(recipe_id, quality, false)
 	advance_tutorial(3)
+	save_game()
 	return result
 
 
@@ -374,6 +379,7 @@ func sell_item(order: Order) -> Dictionary:
 	)
 	_rebuild_unlocks(true)
 	advance_tutorial(4)
+	save_game()
 	return {"ok": true, "gold": price, "quality": quality, "day_done": customers_today >= customers_per_day}
 
 
@@ -415,6 +421,7 @@ func start_next_day() -> void:
 		advance_tutorial(TUTORIAL_DONE)
 	EventBus.day_started.emit(day)
 	EventBus.inventory_changed.emit()
+	save_game()
 
 
 func upgrade_anvil() -> bool:
@@ -438,6 +445,7 @@ func upgrade_anvil() -> bool:
 		],
 		"ok"
 	)
+	save_game()
 	return true
 
 
@@ -446,3 +454,92 @@ func select_recipe(id: String) -> void:
 		return
 	selected_recipe = id
 	EventBus.recipe_selected.emit(id)
+
+
+
+func has_save() -> bool:
+	return FileAccess.file_exists(SAVE_PATH)
+
+
+func delete_save() -> void:
+	if has_save():
+		var dir := DirAccess.open("user://")
+		if dir:
+			dir.remove("kilichane_save.json")
+
+
+func save_game() -> void:
+	var data := {
+		"v": 1,
+		"gold": gold,
+		"materials": materials.duplicate(),
+		"stock": stock.duplicate(true),
+		"anvil_level": anvil_level,
+		"reputation": reputation,
+		"sales_count": sales_count,
+		"last_quality": last_quality,
+		"day": day,
+		"customers_today": customers_today,
+		"customers_per_day": customers_per_day,
+		"day_income": day_income,
+		"day_expenses": day_expenses,
+		"day_qualities": day_qualities.duplicate(),
+		"selected_recipe": selected_recipe,
+		"tutorial_step": tutorial_step,
+		"unlocked": unlocked.duplicate(),
+	}
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f == null:
+		push_warning("Kayıt yazılamadı: %s" % SAVE_PATH)
+		return
+	f.store_string(JSON.stringify(data))
+
+
+func load_game() -> bool:
+	if not has_save():
+		return false
+	var raw := FileAccess.get_file_as_string(SAVE_PATH)
+	var parsed: Variant = JSON.parse_string(raw)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return false
+	var data: Dictionary = parsed
+	gold = int(data.get("gold", STARTING_GOLD))
+	var mats: Variant = data.get("materials", {})
+	if typeof(mats) == TYPE_DICTIONARY:
+		materials = {"iron": 0, "copper": 0, "coal": 0, "steel": 0}
+		for k in mats.keys():
+			materials[String(k)] = int(mats[k])
+	var st: Variant = data.get("stock", [])
+	stock = []
+	if typeof(st) == TYPE_ARRAY:
+		for item in st:
+			if typeof(item) == TYPE_DICTIONARY:
+				stock.append(item)
+	anvil_level = int(data.get("anvil_level", 1))
+	reputation = int(data.get("reputation", 0))
+	sales_count = int(data.get("sales_count", 0))
+	last_quality = String(data.get("last_quality", ""))
+	day = int(data.get("day", 1))
+	customers_today = int(data.get("customers_today", 0))
+	customers_per_day = int(data.get("customers_per_day", 4))
+	day_income = int(data.get("day_income", 0))
+	day_expenses = int(data.get("day_expenses", 0))
+	day_qualities = []
+	var dq: Variant = data.get("day_qualities", [])
+	if typeof(dq) == TYPE_ARRAY:
+		for q in dq:
+			day_qualities.append(String(q))
+	selected_recipe = String(data.get("selected_recipe", "short_sword"))
+	tutorial_step = int(data.get("tutorial_step", 0))
+	var un: Variant = data.get("unlocked", {})
+	unlocked.clear()
+	if typeof(un) == TYPE_DICTIONARY:
+		for k in un.keys():
+			unlocked[String(k)] = bool(un[k])
+	_rebuild_unlocks(false)
+	EventBus.gold_changed.emit(gold)
+	EventBus.inventory_changed.emit()
+	EventBus.anvil_changed.emit(anvil_level)
+	EventBus.day_started.emit(day)
+	EventBus.tutorial_changed.emit(tutorial_step)
+	return true
