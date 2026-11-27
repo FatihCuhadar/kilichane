@@ -1,6 +1,6 @@
 class_name LocalOrderSource
 extends OrderSource
-## Generates warrior customers who want the slice recipe (Kısa Kılıç).
+## Generates warrior customers who want an unlocked recipe.
 
 var _warriors: Array = []
 var _index: int = 0
@@ -20,16 +20,28 @@ func _init() -> void:
 
 
 func has_pending() -> bool:
-	return true
+	return not GameState.day_is_over()
 
 
 func next_order() -> Order:
+	if GameState.day_is_over():
+		return null
 	var entry: Dictionary = _warriors[_index % _warriors.size()]
 	_index += 1
+	var ids: Array = GameState.unlocked_ids()
+	var recipe_id := "short_sword"
+	if ids.size() == 1:
+		recipe_id = String(ids[0])
+	elif ids.size() > 1:
+		# Often the basic recipe, sometimes a newly unlocked one.
+		if _rng.randf() < 0.55:
+			recipe_id = String(ids[0])
+		else:
+			recipe_id = String(ids[_rng.randi_range(0, ids.size() - 1)])
 	var order := Order.new()
 	order.customer_name = String(entry.get("name", "Savaşçı"))
 	order.customer_title = String(entry.get("title", ""))
-	order.recipe_id = "short_sword"
+	order.recipe_id = recipe_id
 	order.urgency = 0.0
 	order.patience = 1.0
 	order.source = "shop_day"

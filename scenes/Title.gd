@@ -1,60 +1,67 @@
 extends Control
-## Simple title screen — starts a fresh shop run.
+## Centered title screen. Root must stay full-rect; never offset a center-anchored box.
 
 func _ready() -> void:
-	var bg := ColorRect.new()
-	bg.color = Color(0.08, 0.05, 0.04)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	theme = UITheme.theme
+	UITheme.full_rect(self)
+	AudioManager.play_music("peasantry")
+
+	var bg_tex := TextureRect.new()
+	bg_tex.texture = load("res://assets/game/shop_bg.png")
+	bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bg_tex.modulate = Color(0.45, 0.36, 0.30)
+	UITheme.full_rect(bg_tex)
+	add_child(bg_tex)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.05, 0.03, 0.02, 0.62)
+	UITheme.full_rect(dim)
+	add_child(dim)
+
+	var center := CenterContainer.new()
+	UITheme.full_rect(center)
+	add_child(center)
 
 	var col := VBoxContainer.new()
-	col.set_anchors_preset(Control.PRESET_CENTER)
-	col.position = Vector2(160, 70)
-	col.size = Vector2(320, 240)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 8)
-	add_child(col)
+	col.add_theme_constant_override("separation", 10)
+	col.custom_minimum_size = Vector2(500, 0)
+	center.add_child(col)
 
-	var title := Label.new()
-	title.text = "KILIÇHANE"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 32)
-	title.add_theme_color_override("font_color", Color(0.93, 0.78, 0.38))
+	var title := UITheme.label("KILIÇHANE", 36, UITheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	col.add_child(title)
 
-	var sub := Label.new()
-	sub.text = "Demirci dükkânı"
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 14)
-	sub.add_theme_color_override("font_color", Color(0.85, 0.75, 0.62))
+	var sub := UITheme.label("Demirci dükkânı", 18, UITheme.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 	col.add_child(sub)
 
-	var hint := Label.new()
-	hint.text = "Cevher al, örste döv, savaşçıya sat, örsü yükselt."
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var hint := UITheme.label(
+		"Cevher al, örste döv, savaşçıya sat, örsü yükselt.",
+		18, UITheme.MUTED, HORIZONTAL_ALIGNMENT_CENTER
+	)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.add_theme_font_size_override("font_size", 11)
-	hint.add_theme_color_override("font_color", Color(0.7, 0.62, 0.52))
 	col.add_child(hint)
 
-	var start := _btn("Başla")
+	var start := UITheme.button("Başla", Vector2(180, 32), 18)
+	start.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	start.pressed.connect(_on_start)
 	col.add_child(start)
+	start.pivot_offset = Vector2(90, 16)
+	var tw := create_tween().set_loops()
+	tw.tween_property(start, "scale", Vector2(1.05, 1.05), 0.7).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(start, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE)
 
-	var cred := Label.new()
-	cred.text = "Ücretsiz dilim  •  Godot 4.7  •  CC0 asset’ler  •  itch yayını yok"
-	cred.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cred.add_theme_font_size_override("font_size", 9)
-	cred.add_theme_color_override("font_color", Color(0.5, 0.45, 0.4))
+	var cred := UITheme.label(
+		"Ücretsiz dilim  •  Godot 4.7  •  CC0 asset’ler",
+		9, Color(0.5, 0.45, 0.4), HORIZONTAL_ALIGNMENT_CENTER
+	)
 	col.add_child(cred)
 
 
-func _btn(text: String) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(160, 28)
-	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	return b
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_accept") or event.is_action_pressed("strike"):
+		_on_start()
+		get_viewport().set_input_as_handled()
 
 
 func _on_start() -> void:

@@ -127,4 +127,5 @@ func _test_gamestate_loop() -> void:
 	_ok("Sv.2 pencere daha geniş", float(l2.get("window", 0)) > float(l1.get("window", 0)))
 	_ok("Sv.2 ısı daha yavaş kaçar", float(l2.get("heat_decay", 1)) < float(l1.get("heat_decay", 0)))
 	_ok("Sv.2 fire daha düşük", float(l2.get("waste", 1)) < float(l1.get("waste", 0)))
-	_ok("kilitli tarif hâlâ kapalı", not GameState.is_unlocked("spear"))
+	_ok("örs 2 mızrağı açar", GameState.is_unlocked("spear"))
+	_ok("yatağan hâlâ kilitli", not GameState.is_unlocked("yatagan"))

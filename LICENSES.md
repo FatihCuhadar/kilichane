@@ -37,3 +37,16 @@ Fatih üstten bakış ve Pixel Village Pack (CC0) için onay verdi. Dilimde gör
 | Kenney Impact Sounds | CC0 1.0 | https://kenney.nl/assets/impact-sounds | OpenGameArt aynası bu turda 404 verdi; çekiç sesi olarak RPG SFX metal kaplar kullanıldı. |
 
 Yeni bir asset eklenince bu dosya, `CREDITS.md` ve `assets/licenses/` birlikte güncellenmelidir.
+
+## Yazı tipi
+
+| Ad | Yazar | Lisans | Kaynak |
+| --- | --- | --- | --- |
+| Pixeloid Sans | GGBotNet | SIL Open Font License 1.1 | https://ggbot.net/fonts/ — metin: `assets/fonts/Pixeloid-OFL.txt` |
+
+## Müzik
+
+| Ad | Yazar | Lisans | Kaynak |
+| --- | --- | --- | --- |
+| Tavern | yd | CC0 | https://opengameart.org/content/tavern-0 — `assets/music/tavern.ogg` |
+| Peasant Theme | nihilocrat | CC0 | https://opengameart.org/content/peasant-theme — `assets/music/peasantry.ogg` |

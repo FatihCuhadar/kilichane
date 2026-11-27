@@ -20,3 +20,9 @@ Kullanılan her dosyanın lisansı `LICENSES.md` ve `assets/licenses/` içinde k
 ## Dilim notu
 
 Bu sürüm ücretsiz bir oynanabilir dilimdir. itch.io yayını henüz kararlaştırılmadı; bu depo yayın platformu değildir.
+
+## Yazı tipi ve müzik
+
+- **Pixeloid Sans** — GGBotNet, SIL OFL 1.1 (Reserved Font Name “Pixeloid”). https://ggbot.net/fonts/
+- **Tavern** — yd, CC0. https://opengameart.org/content/tavern-0
+- **Peasant Theme** — nihilocrat, CC0. https://opengameart.org/content/peasant-theme

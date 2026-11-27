@@ -52,17 +52,28 @@ func _ready() -> void:
 
 
 func _build_ui() -> void:
+	var root := Control.new()
+	root.theme = UITheme.theme
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	root.grow_vertical = Control.GROW_DIRECTION_BOTH
+	add_child(root)
+
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.62)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(dim)
+	root.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	center.grow_vertical = Control.GROW_DIRECTION_BOTH
+	root.add_child(center)
 
 	var panel := Panel.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.position = Vector2(120, 36)
-	panel.size = Vector2(400, 288)
-	add_child(panel)
+	panel.custom_minimum_size = Vector2(400, 288)
+	center.add_child(panel)
 
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.14, 0.09, 0.07, 0.96)
@@ -85,18 +96,18 @@ func _build_ui() -> void:
 
 	_title = Label.new()
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.add_theme_font_size_override("font_size", 16)
+	_title.add_theme_font_size_override("font_size", 18)
 	_title.add_theme_color_override("font_color", Color(0.93, 0.78, 0.38))
 	v.add_child(_title)
 
 	_hit_label = Label.new()
 	_hit_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hit_label.add_theme_font_size_override("font_size", 12)
+	_hit_label.add_theme_font_size_override("font_size", 9)
 	v.add_child(_hit_label)
 
 	var heat_caption := Label.new()
 	heat_caption.text = "Isı  (F / sağ tık: körük)"
-	heat_caption.add_theme_font_size_override("font_size", 10)
+	heat_caption.add_theme_font_size_override("font_size", 9)
 	heat_caption.add_theme_color_override("font_color", Color(0.75, 0.68, 0.58))
 	v.add_child(heat_caption)
 
@@ -118,12 +129,12 @@ func _build_ui() -> void:
 	heat_track.move_child(sweet, 0)
 
 	_heat_label = Label.new()
-	_heat_label.add_theme_font_size_override("font_size", 10)
+	_heat_label.add_theme_font_size_override("font_size", 9)
 	v.add_child(_heat_label)
 
 	var rhythm_caption := Label.new()
 	rhythm_caption.text = "Vuruş  (Boşluk / sol tık)"
-	rhythm_caption.add_theme_font_size_override("font_size", 10)
+	rhythm_caption.add_theme_font_size_override("font_size", 9)
 	rhythm_caption.add_theme_color_override("font_color", Color(0.75, 0.68, 0.58))
 	v.add_child(rhythm_caption)
 
@@ -143,7 +154,7 @@ func _build_ui() -> void:
 
 	_note = Label.new()
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_note.add_theme_font_size_override("font_size", 12)
+	_note.add_theme_font_size_override("font_size", 9)
 	_note.add_theme_color_override("font_color", Color(0.95, 0.85, 0.6))
 	v.add_child(_note)
 
@@ -172,7 +183,7 @@ func _build_ui() -> void:
 
 	_result_box = Label.new()
 	_result_box.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_result_box.add_theme_font_size_override("font_size", 14)
+	_result_box.add_theme_font_size_override("font_size", 18)
 	_result_box.visible = false
 	v.add_child(_result_box)
 
@@ -254,8 +265,11 @@ func _strike() -> void:
 	_last_note = "%s  (%.0f%%)" % [String(hit["note"]), float(hit["score"]) * 100.0]
 	if bool(hit["in_window"]):
 		AudioManager.play("hammer1" if _hit_index % 2 == 1 else "hammer2")
+		FX.shake(3.5 if bool(hit["in_sweet"]) else 2.0, 0.14)
+		FX.sparks(Vector2(320, 180))
 	else:
 		AudioManager.play("metal_click")
+		FX.shake(1.2, 0.08)
 	_refresh_labels()
 	if _hit_index >= _hits_needed:
 		_finish()

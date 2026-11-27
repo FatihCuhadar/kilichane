@@ -8,3 +8,8 @@ signal message_sent(text: String, kind: String)
 signal order_changed
 signal forge_started(recipe_id: String)
 signal forge_finished(recipe_id: String, quality: String, wasted: bool)
+signal recipe_unlocked(recipe_id: String)
+signal day_ended(summary: Dictionary)
+signal day_started(day: int)
+signal tutorial_changed(step: int)
+signal recipe_selected(recipe_id: String)

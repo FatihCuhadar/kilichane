@@ -1,11 +1,11 @@
 extends Node
-## Persistent slice state: gold, stock, anvil, reputation, finished goods.
+## Run state: inventory, anvil, reputation, days, recipe unlocks, tutorial.
 
 const STARTING_GOLD := 50
+const TUTORIAL_DONE := 5
 
 var gold: int = STARTING_GOLD
 var materials: Dictionary = {"iron": 0, "copper": 0, "coal": 0, "steel": 0}
-## Finished items: Array of {recipe_id, quality}
 var stock: Array = []
 var anvil_level: int = 1
 var reputation: int = 0
@@ -15,6 +15,17 @@ var recipes: Array = []
 var materials_meta: Dictionary = {}
 var anvil_tiers: Array = []
 var rng := RandomNumberGenerator.new()
+
+var day: int = 1
+var customers_today: int = 0
+var customers_per_day: int = 3
+var day_income: int = 0
+var day_expenses: int = 0
+var day_qualities: Array = []
+var selected_recipe: String = "short_sword"
+var tutorial_step: int = 0
+var unlocked: Dictionary = {}
+var newly_unlocked: Array = []
 
 
 func _ready() -> void:
@@ -41,10 +52,21 @@ func reset_run() -> void:
 	reputation = 0
 	sales_count = 0
 	last_quality = ""
-	# Keep data-file unlock flags as authored (only short_sword starts open).
+	day = 1
+	customers_today = 0
+	customers_per_day = 3
+	day_income = 0
+	day_expenses = 0
+	day_qualities.clear()
+	selected_recipe = "short_sword"
+	tutorial_step = 0
+	newly_unlocked.clear()
+	_rebuild_unlocks(false)
 	EventBus.gold_changed.emit(gold)
 	EventBus.inventory_changed.emit()
 	EventBus.anvil_changed.emit(anvil_level)
+	EventBus.day_started.emit(day)
+	EventBus.tutorial_changed.emit(tutorial_step)
 
 
 func _load_json(path: String) -> Variant:
@@ -72,14 +94,83 @@ func recipe_name(id: String) -> String:
 
 
 func is_unlocked(id: String) -> bool:
-	var r := recipe(id)
-	if r.is_empty():
+	return bool(unlocked.get(id, false))
+
+
+func unlocked_ids() -> Array:
+	var out: Array = []
+	for r in recipes:
+		var id := String(r.get("id", ""))
+		if is_unlocked(id):
+			out.append(id)
+	return out
+
+
+func _rebuild_unlocks(announce: bool) -> void:
+	newly_unlocked.clear()
+	for r in recipes:
+		var id := String(r.get("id", ""))
+		var was := bool(unlocked.get(id, false))
+		var now := _eval_unlock(r.get("unlock", {}), id, bool(r.get("unlocked", false)))
+		unlocked[id] = now
+		if announce and now and not was:
+			newly_unlocked.append(id)
+			EventBus.recipe_unlocked.emit(id)
+			EventBus.message_sent.emit("Yeni tarif açıldı: %s" % recipe_name(id), "ok")
+
+
+func _eval_unlock(cond: Variant, id: String, json_flag: bool) -> bool:
+	if json_flag:
+		return true
+	if typeof(cond) != TYPE_DICTIONARY:
 		return false
-	return bool(r.get("unlocked", false))
+	var d: Dictionary = cond
+	var typ := String(d.get("type", ""))
+	match typ:
+		"start":
+			return true
+		"sales":
+			return sales_count >= int(d.get("count", 0))
+		"anvil":
+			return anvil_level >= int(d.get("level", 1))
+		"reputation":
+			return reputation >= int(d.get("value", 0))
+		"recipe":
+			return is_unlocked(String(d.get("id", "")))
+		"and":
+			for c in d.get("all", []):
+				if not _eval_unlock(c, id, false):
+					return false
+			return true
+		"or":
+			for c in d.get("any", []):
+				if _eval_unlock(c, id, false):
+					return true
+			return false
+		_:
+			return false
+
+
+func advance_tutorial(step: int) -> void:
+	if step > tutorial_step and tutorial_step < TUTORIAL_DONE:
+		tutorial_step = mini(step, TUTORIAL_DONE)
+		EventBus.tutorial_changed.emit(tutorial_step)
 
 
 func iron() -> int:
 	return int(materials.get("iron", 0))
+
+
+func copper() -> int:
+	return int(materials.get("copper", 0))
+
+
+func coal() -> int:
+	return int(materials.get("coal", 0))
+
+
+func steel() -> int:
+	return int(materials.get("steel", 0))
 
 
 func swords_of(id: String = "short_sword") -> int:
@@ -88,6 +179,10 @@ func swords_of(id: String = "short_sword") -> int:
 		if String(item.get("recipe_id", "")) == id:
 			n += 1
 	return n
+
+
+func stock_count() -> int:
+	return stock.size()
 
 
 func best_item(id: String) -> Dictionary:
@@ -109,16 +204,9 @@ func anvil_config(level: int = -1) -> Dictionary:
 		if int(t.get("level", 0)) == lv:
 			return t
 	return {
-		"level": lv,
-		"name": "Örs",
-		"window": 0.18,
-		"heat_decay": 0.14,
-		"waste": 0.15,
-		"heat_sweet": [0.55, 0.85],
-		"period": 1.15,
-		"bellows_power": 0.12,
-		"max_quality": Quality.IYI,
-		"cost": 0,
+		"level": lv, "name": "Örs", "window": 0.18, "heat_decay": 0.14,
+		"waste": 0.15, "heat_sweet": [0.55, 0.85], "period": 1.15,
+		"bellows_power": 0.12, "max_quality": Quality.IYI, "cost": 0,
 	}
 
 
@@ -138,26 +226,72 @@ func can_upgrade_anvil() -> bool:
 	return cost >= 0 and gold >= cost and anvil_level < 5
 
 
-func iron_price() -> int:
-	var meta: Dictionary = materials_meta.get("iron", {})
+func material_price(id: String) -> int:
+	var meta: Dictionary = materials_meta.get(id, {})
 	return int(meta.get("buy_price", 5))
 
 
-func can_buy_iron() -> bool:
-	return gold >= iron_price()
+func copper_unlocked() -> bool:
+	return anvil_level >= 2 or sales_count >= 8
+
+
+func coal_unlocked() -> bool:
+	return anvil_level >= 2
+
+
+func can_smelt_steel() -> bool:
+	return anvil_level >= 3 and iron() >= 2 and coal() >= 1
+
+
+func smelt_steel() -> bool:
+	if not can_smelt_steel():
+		EventBus.message_sent.emit("Çelik için Örs Sv.3, 2 demir ve 1 kömür gerekir.", "error")
+		return false
+	materials["iron"] = iron() - 2
+	materials["coal"] = coal() - 1
+	materials["steel"] = steel() + 1
+	EventBus.inventory_changed.emit()
+	EventBus.message_sent.emit("Çelik külçe eritildi.", "ok")
+	return true
+
+
+func can_buy(mat: String) -> bool:
+	if mat == "copper" and not copper_unlocked():
+		return false
+	if mat == "coal" and not coal_unlocked():
+		return false
+	if mat == "steel":
+		return false
+	return gold >= material_price(mat)
+
+
+func buy_material(mat: String) -> bool:
+	if not can_buy(mat):
+		EventBus.message_sent.emit("Bunu şimdi alamazsın.", "error")
+		return false
+	var price := material_price(mat)
+	gold -= price
+	materials[mat] = int(materials.get(mat, 0)) + 1
+	day_expenses += price
+	EventBus.gold_changed.emit(gold)
+	EventBus.inventory_changed.emit()
+	var pretty := String(materials_meta.get(mat, {}).get("name", mat))
+	EventBus.message_sent.emit("%s alındı (−%d altın)." % [pretty, price], "ok")
+	if mat == "iron" and iron() >= 2:
+		advance_tutorial(1)
+	return true
 
 
 func buy_iron() -> bool:
-	var price := iron_price()
-	if gold < price:
-		EventBus.message_sent.emit("Yeterli altın yok.", "error")
-		return false
-	gold -= price
-	materials["iron"] = iron() + 1
-	EventBus.gold_changed.emit(gold)
-	EventBus.inventory_changed.emit()
-	EventBus.message_sent.emit("Demir cevheri alındı (−%d altın)." % price, "ok")
-	return true
+	return buy_material("iron")
+
+
+func iron_price() -> int:
+	return material_price("iron")
+
+
+func can_buy_iron() -> bool:
+	return can_buy("iron")
 
 
 func can_forge(recipe_id: String) -> bool:
@@ -206,6 +340,7 @@ func finish_forge(recipe_id: String, scores: Array) -> Dictionary:
 		"ok"
 	)
 	EventBus.forge_finished.emit(recipe_id, quality, false)
+	advance_tutorial(3)
 	return result
 
 
@@ -228,13 +363,58 @@ func sell_item(order: Order) -> Dictionary:
 	gold += price
 	sales_count += 1
 	reputation += Economy.reputation_gain(quality)
+	day_income += price
+	day_qualities.append(quality)
+	customers_today += 1
 	EventBus.gold_changed.emit(gold)
 	EventBus.inventory_changed.emit()
 	EventBus.message_sent.emit(
 		"%s, %s işini %d altına aldı." % [order.customer_name, Quality.label(quality), price],
 		"ok"
 	)
-	return {"ok": true, "gold": price, "quality": quality}
+	_rebuild_unlocks(true)
+	advance_tutorial(4)
+	return {"ok": true, "gold": price, "quality": quality, "day_done": customers_today >= customers_per_day}
+
+
+func day_is_over() -> bool:
+	return customers_today >= customers_per_day
+
+
+func day_summary() -> Dictionary:
+	var avg_label := "—"
+	if day_qualities.size() > 0:
+		var acc := 0.0
+		for q in day_qualities:
+			acc += Quality.multiplier(String(q))
+		var avg := acc / float(day_qualities.size())
+		avg_label = "%.2f" % avg
+	return {
+		"day": day,
+		"sales": customers_today,
+		"income": day_income,
+		"expenses": day_expenses,
+		"net": day_income - day_expenses,
+		"average": avg_label,
+		"gold": gold,
+		"anvil_cost": anvil_upgrade_cost(),
+		"unlocks": newly_unlocked.duplicate(),
+	}
+
+
+func start_next_day() -> void:
+	day += 1
+	customers_today = 0
+	day_income = 0
+	day_expenses = 0
+	day_qualities.clear()
+	newly_unlocked.clear()
+	# Vitrin hissi: örs 2'den sonra günde 4 müşteri.
+	customers_per_day = 4 if anvil_level >= 2 else 3
+	if tutorial_step >= 4:
+		advance_tutorial(TUTORIAL_DONE)
+	EventBus.day_started.emit(day)
+	EventBus.inventory_changed.emit()
 
 
 func upgrade_anvil() -> bool:
@@ -247,9 +427,11 @@ func upgrade_anvil() -> bool:
 	var nxt := next_anvil_tier()
 	var cost := int(nxt.get("cost", 0))
 	gold -= cost
+	day_expenses += cost
 	anvil_level = int(nxt.get("level", anvil_level + 1))
 	EventBus.gold_changed.emit(gold)
 	EventBus.anvil_changed.emit(anvil_level)
+	_rebuild_unlocks(true)
 	EventBus.message_sent.emit(
 		"Örs Sv.%d (%s)! Fire azaldı, isabet penceresi genişledi, ısı daha yavaş kaçar." % [
 			anvil_level, String(nxt.get("name", "Örs"))
@@ -257,3 +439,10 @@ func upgrade_anvil() -> bool:
 		"ok"
 	)
 	return true
+
+
+func select_recipe(id: String) -> void:
+	if not is_unlocked(id):
+		return
+	selected_recipe = id
+	EventBus.recipe_selected.emit(id)
