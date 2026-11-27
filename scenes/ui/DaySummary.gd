@@ -2,6 +2,7 @@ extends CanvasLayer
 signal closed
 
 func _ready() -> void:
+	layer = 50
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.7)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -17,11 +18,20 @@ func _ready() -> void:
 	root.add_child(center)
 
 	var panel := Panel.new()
-	panel.custom_minimum_size = Vector2(360, 250)
+	panel.custom_minimum_size = Vector2(260, 148)
+	var pstyle := StyleBoxFlat.new()
+	pstyle.bg_color = Color(0.10, 0.07, 0.05, 0.97)
+	pstyle.border_color = Color(0.85, 0.62, 0.28)
+	pstyle.set_border_width_all(2)
+	pstyle.content_margin_left = 10
+	pstyle.content_margin_right = 10
+	pstyle.content_margin_top = 8
+	pstyle.content_margin_bottom = 8
+	panel.add_theme_stylebox_override("panel", pstyle)
 	center.add_child(panel)
 
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", 2)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 	panel.add_child(v)
 
@@ -48,14 +58,22 @@ func _ready() -> void:
 			names.append(GameState.recipe_name(String(id)))
 		v.add_child(UITheme.label("Yeni tarifler: %s" % ", ".join(names), 9, UITheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 
-	var btn := UITheme.button("Yeni güne başla", Vector2(200, 30))
-	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0, 20)
+	v.add_child(spacer)
+
+	var btn := UITheme.button("Yeni güne başla", Vector2(140, 16), 9)
+	btn.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	btn.offset_left = -70
+	btn.offset_right = 70
+	btn.offset_top = -24
+	btn.offset_bottom = -8
 	btn.pressed.connect(_close)
-	v.add_child(btn)
+	panel.add_child(btn)
 	AudioManager.play("confirm")
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_accept") or event.is_action_pressed("strike"):
 		_close()
 		get_viewport().set_input_as_handled()

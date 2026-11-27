@@ -18,7 +18,7 @@ var rng := RandomNumberGenerator.new()
 
 var day: int = 1
 var customers_today: int = 0
-var customers_per_day: int = 3
+var customers_per_day: int = 4
 var day_income: int = 0
 var day_expenses: int = 0
 var day_qualities: Array = []
@@ -54,7 +54,7 @@ func reset_run() -> void:
 	last_quality = ""
 	day = 1
 	customers_today = 0
-	customers_per_day = 3
+	customers_per_day = 4
 	day_income = 0
 	day_expenses = 0
 	day_qualities.clear()
@@ -232,7 +232,7 @@ func material_price(id: String) -> int:
 
 
 func copper_unlocked() -> bool:
-	return anvil_level >= 2 or sales_count >= 8
+	return anvil_level >= 2 or sales_count >= 4
 
 
 func coal_unlocked() -> bool:
@@ -410,7 +410,7 @@ func start_next_day() -> void:
 	day_qualities.clear()
 	newly_unlocked.clear()
 	# Vitrin hissi: örs 2'den sonra günde 4 müşteri.
-	customers_per_day = 4 if anvil_level >= 2 else 3
+	customers_per_day = 5 if anvil_level >= 2 else 4
 	if tutorial_step >= 4:
 		advance_tutorial(TUTORIAL_DONE)
 	EventBus.day_started.emit(day)

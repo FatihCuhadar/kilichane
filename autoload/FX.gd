@@ -38,9 +38,9 @@ func _process(delta: float) -> void:
 
 
 func popup(text: String, at: Vector2, color: Color = UITheme.GOLD) -> void:
-	var l := UITheme.label(text, 18, color, HORIZONTAL_ALIGNMENT_CENTER)
-	l.position = at + Vector2(-40, -8)
-	l.size = Vector2(80, 20)
+	var l := UITheme.label(text, 9, color, HORIZONTAL_ALIGNMENT_CENTER)
+	l.position = at + Vector2(-24, -6)
+	l.size = Vector2(48, 12)
 	l.z_index = 50
 	# Prefer the current scene so it sits in the same canvas transform.
 	var parent: Node = _hud
@@ -56,25 +56,39 @@ func popup(text: String, at: Vector2, color: Color = UITheme.GOLD) -> void:
 
 
 func sparks(at: Vector2, parent: Node = null) -> void:
+	var host := parent if parent else (get_tree().current_scene if get_tree() else _hud)
 	var p := CPUParticles2D.new()
 	p.position = at
 	p.one_shot = true
 	p.emitting = true
-	p.amount = 18
-	p.lifetime = 0.45
-	p.explosiveness = 0.9
+	p.amount = 28
+	p.lifetime = 0.5
+	p.explosiveness = 0.92
 	p.direction = Vector2(0, -1)
-	p.spread = 70.0
-	p.initial_velocity_min = 30.0
+	p.spread = 80.0
+	p.initial_velocity_min = 24.0
 	p.initial_velocity_max = 90.0
-	p.gravity = Vector2(0, 180)
-	p.scale_amount_min = 1.0
-	p.scale_amount_max = 2.2
-	p.color = Color(1.0, 0.75, 0.25)
+	p.gravity = Vector2(0, 160)
+	p.scale_amount_min = 1.4
+	p.scale_amount_max = 3.0
+	p.color = Color(1.0, 0.8, 0.3)
 	p.color_ramp = _spark_ramp()
-	var host := parent if parent else (get_tree().current_scene if get_tree() else _hud)
 	host.add_child(p)
-	get_tree().create_timer(0.6).timeout.connect(p.queue_free)
+	# Reliable ember sprites (particles can be hard to catch on CanvasLayer).
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	for i in range(10):
+		var e := ColorRect.new()
+		e.color = Color(1.0, 0.85, 0.3, 1.0) if i % 2 == 0 else Color(1.0, 0.45, 0.1, 1.0)
+		e.size = Vector2(2, 2) if i % 3 else Vector2(3, 3)
+		e.position = at + Vector2(rng.randf_range(-4, 4), rng.randf_range(-2, 2))
+		host.add_child(e)
+		var tw := create_tween()
+		var dest := e.position + Vector2(rng.randf_range(-28, 28), rng.randf_range(-36, -8))
+		tw.tween_property(e, "position", dest, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(e, "modulate:a", 0.0, 0.4)
+		tw.tween_callback(e.queue_free)
+	get_tree().create_timer(0.7).timeout.connect(p.queue_free)
 
 
 func _spark_ramp() -> Gradient:

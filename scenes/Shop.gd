@@ -1,18 +1,33 @@
 extends Node2D
-## Top-down shop with anchored HUD, tutorial, day loop and upgrade juice.
+## Cozy 320×180 forge shop: zones, lights, walking characters, HUD.
 
 const FORGE_SCENE := preload("res://scenes/forge/ForgeMinigame.tscn")
 const DAY_SCENE := preload("res://scenes/ui/DaySummary.tscn")
+const WalkerScr := preload("res://scenes/actors/Walker.gd")
+
+const FIRE_POS := Vector2(136, 20)
+const ANVIL_POS := Vector2(148, 52)
+const SMITH_ANVIL := Vector2(180, 68)
+const SMITH_COUNTER := Vector2(150, 96)
+const MERCHANT_POS := Vector2(40, 96)
+const DOOR_POS := Vector2(292, 120)
+const CUST_COUNTER := Vector2(176, 128)
+const DISPLAY := [Vector2(258, 40), Vector2(274, 40), Vector2(258, 52), Vector2(274, 52)]
 
 var _source: OrderSource
 var _order: Order
 var _forging: bool = false
 var _summary_open: bool = false
-var _warrior: Sprite2D
+var _world: Node2D
+var _cam: Camera2D
 var _anvil_spr: Sprite2D
 var _fire: AnimatedSprite2D
-var _cam: Camera2D
+var _smith
+var _merchant
+var _customer
+var _display: Array = []
 var _bubble: Label
+var _hud_root: Control
 var _hud_gold: Label
 var _hud_iron: Label
 var _hud_copper: Label
@@ -21,6 +36,7 @@ var _hud_anvil: Label
 var _hud_day: Label
 var _log: Label
 var _tutorial: Label
+var _tooltip: Label
 var _btn_buy: Button
 var _btn_buy_cu: Button
 var _btn_buy_coal: Button
@@ -29,12 +45,14 @@ var _btn_forge: Button
 var _btn_sell: Button
 var _btn_upgrade: Button
 var _recipe_row: HBoxContainer
-var _hud_root: Control
-var _stock_spr: Sprite2D
+var _happy: Texture2D
+var _angry: Texture2D
 
 
 func _ready() -> void:
 	_source = LocalOrderSource.new()
+	_happy = load("res://assets/game/emote_happy.png")
+	_angry = load("res://assets/game/emote_angry.png")
 	AudioManager.play_music("tavern")
 	_build_world()
 	_build_hud()
@@ -46,77 +64,111 @@ func _ready() -> void:
 	EventBus.recipe_unlocked.connect(_on_recipe_unlocked)
 	_on_state_refresh()
 	_on_tutorial(GameState.tutorial_step)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.5).timeout
 	_arrive_customer()
+
+
+func _spr(path: String, pos: Vector2) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = load(path)
+	s.centered = false
+	s.position = pos
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_world.add_child(s)
+	return s
+
+
+func _tex(path: String) -> Texture2D:
+	return load(path) as Texture2D
 
 
 func _build_world() -> void:
 	_cam = Camera2D.new()
 	_cam.enabled = true
-	_cam.position = Vector2(320, 180)
+	_cam.position = Vector2(160, 90)
 	add_child(_cam)
 	FX.set_camera(_cam)
 
-	var bg := Sprite2D.new()
-	bg.texture = load("res://assets/game/shop_bg.png")
-	bg.centered = false
-	bg.position = Vector2.ZERO
-	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(bg)
+	_world = Node2D.new()
+	_world.modulate = Color(0.88, 0.76, 0.64)
+	add_child(_world)
+
+	_spr("res://assets/game/shop_bg.png", Vector2.ZERO)
+
+	# Lights (warm forge pool + soft door fill).
+	if ResourceLoader.exists("res://assets/fx/light_cookie.png"):
+		var cookie: Texture2D = load("res://assets/fx/light_cookie.png")
+		var forge_l := PointLight2D.new()
+		forge_l.texture = cookie
+		forge_l.position = Vector2(152, 48)
+		forge_l.color = Color(1.0, 0.62, 0.28)
+		forge_l.energy = 1.35
+		forge_l.texture_scale = 1.6
+		_world.add_child(forge_l)
+		var door_l := PointLight2D.new()
+		door_l.texture = cookie
+		door_l.position = Vector2(280, 126)
+		door_l.color = Color(0.95, 0.85, 0.65)
+		door_l.energy = 0.55
+		door_l.texture_scale = 0.9
+		_world.add_child(door_l)
 
 	_fire = AnimatedSprite2D.new()
 	var frames := SpriteFrames.new()
 	frames.add_animation("burn")
-	frames.set_animation_speed("burn", 6.0)
+	frames.set_animation_speed("burn", 7.0)
 	frames.set_animation_loop("burn", true)
 	for i in range(4):
 		frames.add_frame("burn", load("res://assets/game/fire_%d.png" % i))
 	_fire.sprite_frames = frames
 	_fire.centered = false
-	_fire.position = Vector2(64, 44)
+	_fire.position = FIRE_POS
 	_fire.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_fire.play("burn")
-	add_child(_fire)
+	_world.add_child(_fire)
 
-	_anvil_spr = Sprite2D.new()
-	_anvil_spr.texture = load("res://assets/game/anvil.png")
-	_anvil_spr.centered = false
-	_anvil_spr.position = Vector2(100, 80)
-	_anvil_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(_anvil_spr)
+	_anvil_spr = _spr("res://assets/game/anvil.png", ANVIL_POS)
 
-	var smith := Sprite2D.new()
-	smith.texture = load("res://assets/game/smith.png")
-	smith.centered = false
-	smith.position = Vector2(136, 88)
-	smith.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	smith.scale = Vector2(1.5, 1.5)
-	add_child(smith)
+	_smith = WalkerScr.new()
+	var ham: Array = []
+	if ResourceLoader.exists("res://assets/game/anim/smith_hammer0.png"):
+		ham = [
+			_tex("res://assets/game/anim/smith_hammer0.png"),
+			_tex("res://assets/game/anim/smith_hammer1.png"),
+		]
+	_smith.setup(
+		_tex("res://assets/game/anim/smith_idle.png"),
+		[_tex("res://assets/game/anim/smith_walk0.png"), _tex("res://assets/game/anim/smith_walk1.png")],
+		ham
+	)
+	_smith.position = SMITH_ANVIL
+	_world.add_child(_smith)
 
-	var merchant := Sprite2D.new()
-	merchant.texture = load("res://assets/game/merchant.png")
-	merchant.centered = false
-	merchant.position = Vector2(88, 208)
-	merchant.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	merchant.scale = Vector2(1.5, 1.5)
-	add_child(merchant)
+	_merchant = WalkerScr.new()
+	_merchant.setup(
+		_tex("res://assets/game/anim/merchant_0.png"),
+		[_tex("res://assets/game/anim/merchant_0.png"), _tex("res://assets/game/anim/merchant_1.png")]
+	)
+	_merchant.position = MERCHANT_POS
+	_world.add_child(_merchant)
 
-	_warrior = Sprite2D.new()
-	_warrior.texture = load("res://assets/game/warrior.png")
-	_warrior.centered = false
-	_warrior.position = Vector2(600, 196)
-	_warrior.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_warrior.scale = Vector2(1.5, 1.5)
-	_warrior.visible = false
-	add_child(_warrior)
+	_customer = WalkerScr.new()
+	_customer.setup(
+		_tex("res://assets/game/anim/warrior_0.png"),
+		[_tex("res://assets/game/anim/warrior_0.png"), _tex("res://assets/game/anim/warrior_1.png")]
+	)
+	_customer.position = DOOR_POS
+	_customer.visible = false
+	_world.add_child(_customer)
 
-	_stock_spr = Sprite2D.new()
-	_stock_spr.texture = load("res://assets/game/sword_short.png")
-	_stock_spr.centered = false
-	_stock_spr.position = Vector2(400, 168)
-	_stock_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_stock_spr.visible = false
-	add_child(_stock_spr)
+	for i in range(DISPLAY.size()):
+		var d := Sprite2D.new()
+		d.centered = false
+		d.position = DISPLAY[i]
+		d.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		d.visible = false
+		_world.add_child(d)
+		_display.append(d)
 
 
 func _build_hud() -> void:
@@ -128,189 +180,282 @@ func _build_hud() -> void:
 	UITheme.full_rect(_hud_root)
 	layer.add_child(_hud_root)
 
+	# Top stats bar (16px) — icons + numbers, no wrap.
+	var bar_style := StyleBoxFlat.new()
+	bar_style.bg_color = Color(0.10, 0.07, 0.05, 0.96)
+	bar_style.border_color = Color(0.45, 0.32, 0.16)
+	bar_style.border_width_bottom = 1
 	var top := Panel.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.offset_bottom = 24
+	top.offset_bottom = 16
+	top.add_theme_stylebox_override("panel", bar_style)
 	_hud_root.add_child(top)
 	var bar := HBoxContainer.new()
-	bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
-	bar.add_theme_constant_override("separation", 12)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 2)
+	bar.add_theme_constant_override("separation", 3)
 	top.add_child(bar)
-	_hud_gold = _stat(bar, "Altın")
-	_hud_iron = _stat(bar, "Demir")
-	_hud_copper = _stat(bar, "Bakır")
+	bar.add_child(UITheme.icon("res://assets/ui/icon_gold.png"))
+	_hud_gold = _stat(bar, "")
+	bar.add_child(UITheme.icon("res://assets/ui/icon_iron.png"))
+	_hud_iron = _stat(bar, "")
+	bar.add_child(UITheme.icon("res://assets/ui/icon_copper.png"))
+	_hud_copper = _stat(bar, "")
 	_hud_stock = _stat(bar, "Stok")
 	_hud_anvil = _stat(bar, "Örs")
 	_hud_day = _stat(bar, "Gün")
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
-	var mute := UITheme.button("Ses", Vector2(40, 16), 9)
+	var mute := UITheme.button("Ses", Vector2(28, 12), 9)
 	mute.pressed.connect(_on_mute)
 	bar.add_child(mute)
 
-	var tip_panel := Panel.new()
-	tip_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	tip_panel.offset_top = 24
-	tip_panel.offset_bottom = 48
+	# Tutorial as a solid 12px banner under the stats, sitting on the wall face.
+	var tip := Panel.new()
+	tip.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	tip.offset_top = 16
+	tip.offset_bottom = 28
 	var tip_style := StyleBoxFlat.new()
-	tip_style.bg_color = Color(0.08, 0.05, 0.04, 0.88)
-	tip_style.content_margin_left = 8
-	tip_style.content_margin_right = 8
-	tip_panel.add_theme_stylebox_override("panel", tip_style)
-	_hud_root.add_child(tip_panel)
+	tip_style.bg_color = Color(0.08, 0.05, 0.04, 0.94)
+	tip_style.border_color = Color(0.72, 0.55, 0.28)
+	tip_style.border_width_bottom = 1
+	tip.add_theme_stylebox_override("panel", tip_style)
+	_hud_root.add_child(tip)
 	_tutorial = UITheme.label("", 9, UITheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	_tutorial.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_tutorial.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tip_panel.add_child(_tutorial)
-	_tutorial.set_meta("panel", tip_panel)
+	_tutorial.autowrap_mode = TextServer.AUTOWRAP_OFF
+	tip.add_child(_tutorial)
+	_tutorial.set_meta("panel", tip)
 
+	# Bottom dock: recipes + actions + log. 30px.
+	var bot_style := StyleBoxFlat.new()
+	bot_style.bg_color = Color(0.10, 0.07, 0.05, 0.96)
+	bot_style.border_color = Color(0.45, 0.32, 0.16)
+	bot_style.border_width_top = 1
 	var bottom := Panel.new()
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.anchor_top = 1.0
-	bottom.anchor_bottom = 1.0
-	bottom.offset_top = -64
+	bottom.offset_top = -30
 	bottom.offset_bottom = 0
-	bottom.offset_left = 0
-	bottom.offset_right = 0
+	bottom.add_theme_stylebox_override("panel", bot_style)
 	_hud_root.add_child(bottom)
-
 	var col := VBoxContainer.new()
-	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
-	col.add_theme_constant_override("separation", 3)
+	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 2)
+	col.add_theme_constant_override("separation", 1)
 	bottom.add_child(col)
 
 	_recipe_row = HBoxContainer.new()
 	_recipe_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_recipe_row.add_theme_constant_override("separation", 4)
+	_recipe_row.add_theme_constant_override("separation", 2)
 	col.add_child(_recipe_row)
 
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	actions.add_theme_constant_override("separation", 6)
+	actions.add_theme_constant_override("separation", 3)
 	col.add_child(actions)
-	_btn_buy = UITheme.button("Demir al", Vector2(80, 18), 9)
+	_btn_buy = UITheme.button("Demir", Vector2(44, 14), 9)
 	_btn_buy.pressed.connect(_on_buy_iron)
+	_hook_tip(_btn_buy, "Demir cevheri satın al.")
 	actions.add_child(_btn_buy)
-	_btn_buy_cu = UITheme.button("Bakır al", Vector2(80, 18), 9)
+	_btn_buy_cu = UITheme.button("Bakır", Vector2(44, 14), 9)
 	_btn_buy_cu.pressed.connect(_on_buy_copper)
+	_hook_tip(_btn_buy_cu, "Bakır cevheri satın al.")
 	actions.add_child(_btn_buy_cu)
-	_btn_buy_coal = UITheme.button("Kömür al", Vector2(80, 18), 9)
+	_btn_buy_coal = UITheme.button("Kömür", Vector2(44, 14), 9)
 	_btn_buy_coal.pressed.connect(_on_buy_coal)
 	actions.add_child(_btn_buy_coal)
-	_btn_smelt = UITheme.button("Çelik erit", Vector2(86, 18), 9)
+	_btn_smelt = UITheme.button("Çelik", Vector2(44, 14), 9)
 	_btn_smelt.pressed.connect(_on_smelt)
 	actions.add_child(_btn_smelt)
-	_btn_forge = UITheme.button("Örste döv", Vector2(110, 18), 9)
+	_btn_forge = UITheme.button("Döv", Vector2(56, 14), 9)
 	_btn_forge.pressed.connect(_on_forge)
 	actions.add_child(_btn_forge)
-	_btn_sell = UITheme.button("Teslim et", Vector2(84, 18), 9)
+	_btn_sell = UITheme.button("Teslim", Vector2(48, 14), 9)
 	_btn_sell.pressed.connect(_on_sell)
 	actions.add_child(_btn_sell)
-	_btn_upgrade = UITheme.button("Örsü yükselt", Vector2(110, 18), 9)
+	_btn_upgrade = UITheme.button("Örs", Vector2(60, 14), 9)
 	_btn_upgrade.pressed.connect(_on_upgrade)
 	actions.add_child(_btn_upgrade)
 
-	_log = UITheme.label("Toptancıdan demir al, örste döv, savaşçıya teslim et.", 9, UITheme.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_log = UITheme.label("", 9, UITheme.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 	col.add_child(_log)
+
+	_tooltip = UITheme.label("", 9, UITheme.CREAM, HORIZONTAL_ALIGNMENT_LEFT)
+	var tip_bg := Panel.new()
+	tip_bg.visible = false
+	tip_bg.z_index = 20
+	var ts := StyleBoxFlat.new()
+	ts.bg_color = Color(0.08, 0.05, 0.04, 0.95)
+	ts.border_color = Color(0.72, 0.55, 0.28)
+	ts.set_border_width_all(1)
+	ts.content_margin_left = 4
+	ts.content_margin_right = 4
+	ts.content_margin_top = 2
+	ts.content_margin_bottom = 2
+	tip_bg.add_theme_stylebox_override("panel", ts)
+	_tooltip.set_meta("panel", tip_bg)
+	tip_bg.add_child(_tooltip)
+	_hud_root.add_child(tip_bg)
 
 	var bubble_panel := Panel.new()
 	bubble_panel.visible = false
-	bubble_panel.size = Vector2(200, 40)
 	var bstyle := StyleBoxFlat.new()
-	bstyle.bg_color = Color(0.08, 0.05, 0.04, 0.9)
+	bstyle.bg_color = Color(0.08, 0.05, 0.04, 0.94)
 	bstyle.border_color = Color(0.72, 0.55, 0.28)
 	bstyle.set_border_width_all(1)
-	bstyle.content_margin_left = 6
-	bstyle.content_margin_right = 6
-	bstyle.content_margin_top = 3
-	bstyle.content_margin_bottom = 3
+	bstyle.content_margin_left = 4
+	bstyle.content_margin_right = 4
+	bstyle.content_margin_top = 2
+	bstyle.content_margin_bottom = 2
 	bubble_panel.add_theme_stylebox_override("panel", bstyle)
-	_bubble = UITheme.label("", 9, UITheme.CREAM, HORIZONTAL_ALIGNMENT_LEFT)
-	_bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_bubble.size = Vector2(188, 34)
+	_bubble = UITheme.label("", 9, UITheme.CREAM)
+	_bubble.autowrap_mode = TextServer.AUTOWRAP_OFF
 	bubble_panel.add_child(_bubble)
 	_hud_root.add_child(bubble_panel)
 	_bubble.set_meta("panel", bubble_panel)
 
-	# World hotspots in screen space (640x360, camera centered on the room).
-	_hud_root.add_child(_hotspot(Rect2(56, 40, 90, 80), "Örs / ocak", _on_forge))
-	_hud_root.add_child(_hotspot(Rect2(48, 184, 100, 72), "Toptancı", _on_buy_iron))
-	_hud_root.add_child(_hotspot(Rect2(368, 168, 180, 56), "Tezgâh", _on_sell))
+	_hud_root.add_child(_hotspot(Rect2(128, 16, 80, 80), "Örste döv", _on_forge))
+	_hud_root.add_child(_hotspot(Rect2(16, 40, 56, 72), "Toptancı", _on_buy_iron))
+	_hud_root.add_child(_hotspot(Rect2(64, 108, 176, 28), "Tezgâh / teslim", _on_sell))
 
 
 func _stat(parent: Control, caption: String) -> Label:
-	var val := UITheme.label("%s —" % caption, 9, UITheme.GOLD)
+	var val := UITheme.label("0" if caption == "" else "%s 0" % caption, 9, UITheme.GOLD)
 	val.set_meta("caption", caption)
 	parent.add_child(val)
 	return val
 
 
-func _hotspot(rect: Rect2, tooltip: String, cb: Callable) -> Button:
+func _hook_tip(btn: Button, text: String) -> void:
+	btn.set_meta("tip", text)
+	if not bool(btn.get_meta("tip_hooked", false)):
+		btn.set_meta("tip_hooked", true)
+		btn.mouse_entered.connect(_on_btn_hover.bind(btn))
+		btn.mouse_exited.connect(_hide_tip)
+
+
+func _on_btn_hover(btn: Button) -> void:
+	_show_tip(String(btn.get_meta("tip", "")), btn)
+
+
+func _show_tip(text: String, around: Control) -> void:
+	var panel: Panel = _tooltip.get_meta("panel")
+	_tooltip.text = text
+	_tooltip.visible = true
+	panel.visible = true
+	var sz := _tooltip.get_minimum_size()
+	panel.size = Vector2(maxf(sz.x + 8, 40), maxf(sz.y + 4, 12))
+	_tooltip.position = Vector2(4, 2)
+	_tooltip.size = Vector2(panel.size.x - 8, panel.size.y - 4)
+	var gp := around.get_global_rect()
+	var ty := gp.position.y - panel.size.y - 3
+	# Keep tooltips out of the bottom HUD (y 150–180) and the top bar.
+	if gp.position.y >= 140.0:
+		ty = minf(ty, 148.0 - panel.size.y)
+	panel.position = Vector2(clampf(gp.position.x, 2, 320 - panel.size.x - 2), clampf(ty, 28, 136))
+
+
+func _hide_tip() -> void:
+	_tooltip.visible = false
+	(_tooltip.get_meta("panel") as Panel).visible = false
+
+
+func _hotspot(rect: Rect2, tip: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.position = rect.position
 	b.size = rect.size
-	b.tooltip_text = tooltip
+	b.flat = true
 	b.modulate = Color(1, 1, 1, 0)
+	b.tooltip_text = tip
 	b.pressed.connect(cb)
 	return b
+
+
+func _busy() -> bool:
+	return _forging or _summary_open
+
+
+func _on_state_refresh(_arg: Variant = null) -> void:
+	_hud_gold.text = str(GameState.gold)
+	_hud_iron.text = str(GameState.iron())
+	_hud_copper.text = str(GameState.copper())
+	_hud_stock.text = "Stok %d" % GameState.stock_count()
+	_hud_anvil.text = "Örs %d" % GameState.anvil_level
+	_hud_day.text = "Gün %d (%d/%d)" % [GameState.day, GameState.customers_today, GameState.customers_per_day]
+	_btn_buy.disabled = _busy() or not GameState.can_buy_iron()
+	_btn_buy.text = "Demir %d" % GameState.iron_price()
+	_btn_buy_cu.visible = GameState.copper_unlocked()
+	_btn_buy_cu.disabled = _busy() or not GameState.can_buy("copper")
+	_btn_buy_cu.text = "Bakır %d" % GameState.material_price("copper")
+	_btn_buy_coal.visible = GameState.coal_unlocked()
+	_btn_buy_coal.disabled = _busy() or not GameState.can_buy("coal")
+	_btn_buy_coal.text = "Kömür %d" % GameState.material_price("coal")
+	_btn_smelt.visible = GameState.anvil_level >= 3
+	_btn_smelt.disabled = _busy() or not GameState.can_smelt_steel()
+	var sel := GameState.selected_recipe
+	_btn_forge.disabled = _busy() or not GameState.can_forge(sel)
+	_btn_forge.text = "Döv"
+	_btn_forge.set_meta("tip", _recipe_tip(sel))
+	_btn_sell.disabled = _busy() or _order == null or not GameState.has_item(_order.recipe_id if _order else "")
+	var cost := GameState.anvil_upgrade_cost()
+	if cost < 0:
+		_btn_upgrade.text = "Örs max"
+		_btn_upgrade.disabled = true
+	else:
+		_btn_upgrade.text = "Örs %d" % cost
+		_btn_upgrade.disabled = _busy() or not GameState.can_upgrade_anvil()
+	_btn_upgrade.set_meta("tip", "Örsü Sv.%d yap (%d altın)." % [GameState.anvil_level + 1, cost] if cost >= 0 else "Örs en üst seviyede.")
+	_rebuild_recipes()
+	_refresh_display()
+	_refresh_anvil_sprite()
+	_refresh_bubble()
+
+
+func _recipe_tip(id: String) -> String:
+	var rec := GameState.recipe(id)
+	var bits: PackedStringArray = []
+	var inputs: Dictionary = rec.get("inputs", {})
+	for k in inputs.keys():
+		var names := {"iron": "Demir", "copper": "Bakır", "coal": "Kömür", "steel": "Çelik"}
+		bits.append("%d %s" % [int(inputs[k]), String(names.get(k, k))])
+	return "%s: %s. Taban %d altın." % [GameState.recipe_name(id), " + ".join(bits), int(rec.get("base_price", 0))]
 
 
 func _rebuild_recipes() -> void:
 	for c in _recipe_row.get_children():
 		c.queue_free()
-	for id in GameState.unlocked_ids():
-		var rec := GameState.recipe(String(id))
-		var b := UITheme.button(String(rec.get("name", id)), Vector2(70, 16), 9)
-		if String(id) == GameState.selected_recipe:
-			b.modulate = Color(1.15, 1.05, 0.75)
-		var captured := String(id)
-		b.pressed.connect(func() -> void:
-			GameState.select_recipe(captured)
-			AudioManager.play("select")
-			_on_state_refresh()
-		)
+	for rec in GameState.recipes:
+		var id := String(rec.get("id", ""))
+		if not GameState.is_unlocked(id):
+			continue
+		var b := UITheme.button(String(rec.get("name", id)), Vector2(54, 12), 9)
+		if GameState.selected_recipe == id:
+			b.disabled = true
+			b.modulate = Color(1, 0.95, 0.7)
+		b.pressed.connect(func() -> void: GameState.select_recipe(id); _on_state_refresh())
+		_hook_tip(b, _recipe_tip(id))
 		_recipe_row.add_child(b)
 
 
-func _on_state_refresh(_arg: Variant = null) -> void:
-	_hud_gold.text = "Altın %d" % GameState.gold
-	_hud_iron.text = "Demir %d" % GameState.iron()
-	_hud_copper.text = "Bakır %d" % GameState.copper()
-	_hud_stock.text = "Stok %d" % GameState.stock_count()
-	if _stock_spr:
-		_stock_spr.visible = GameState.stock_count() > 0
-	var cfg := GameState.anvil_config()
-	_hud_anvil.text = "Örs Sv.%d" % GameState.anvil_level
-	_hud_day.text = "Gün %d (%d/%d)" % [GameState.day, GameState.customers_today, GameState.customers_per_day]
-	_btn_buy.disabled = _busy() or not GameState.can_buy_iron()
-	_btn_buy.text = "Demir (%d)" % GameState.iron_price()
-	_btn_buy_cu.visible = GameState.copper_unlocked()
-	_btn_buy_cu.disabled = _busy() or not GameState.can_buy("copper")
-	_btn_buy_cu.text = "Bakır (%d)" % GameState.material_price("copper")
-	_btn_buy_coal.visible = GameState.coal_unlocked()
-	_btn_buy_coal.disabled = _busy() or not GameState.can_buy("coal")
-	_btn_buy_coal.text = "Kömür (%d)" % GameState.material_price("coal")
-	_btn_smelt.visible = GameState.anvil_level >= 3
-	_btn_smelt.disabled = _busy() or not GameState.can_smelt_steel()
-	var sel := GameState.selected_recipe
-	_btn_forge.disabled = _busy() or not GameState.can_forge(sel)
-	_btn_forge.text = "Döv: %s" % GameState.recipe_name(sel)
-	_btn_sell.disabled = _busy() or _order == null or not GameState.has_item(_order.recipe_id if _order else "")
-	var cost := GameState.anvil_upgrade_cost()
-	if cost < 0:
-		_btn_upgrade.text = "Örs en üstte"
-		_btn_upgrade.disabled = true
-	else:
-		_btn_upgrade.text = "Örs Sv.%d (%d)" % [GameState.anvil_level + 1, cost]
-		_btn_upgrade.disabled = _busy() or not GameState.can_upgrade_anvil()
-	_rebuild_recipes()
-	_refresh_bubble()
-	_refresh_anvil_sprite()
-
-
-func _busy() -> bool:
-	return _forging or _summary_open
+func _refresh_display() -> void:
+	var items: Array = GameState.stock
+	for i in range(_display.size()):
+		var spr: Sprite2D = _display[i]
+		if i < items.size():
+			spr.visible = true
+			var id := String(items[i].get("recipe_id", "short_sword"))
+			var path := "res://assets/game/sword_short.png"
+			if id.find("dagger") >= 0 or id.find("knife") >= 0:
+				path = "res://assets/game/sword_dagger.png"
+			elif id.find("spear") >= 0:
+				path = "res://assets/game/sword_long.png"
+			elif id.find("pala") >= 0 or id.find("yatagan") >= 0:
+				path = "res://assets/game/sword_saber.png"
+			elif id.find("shield") >= 0:
+				path = "res://assets/game/shield.png"
+			spr.texture = load(path)
+		else:
+			spr.visible = false
 
 
 func _refresh_anvil_sprite() -> void:
@@ -322,33 +467,39 @@ func _refresh_anvil_sprite() -> void:
 	_anvil_spr.texture = load(path)
 
 
-func _on_anvil(level: int) -> void:
-	_on_state_refresh()
-	FX.flash(Color(1, 0.85, 0.4, 0.4), 0.28)
-	FX.shake(6.0, 0.3)
-	FX.popup("ÖRS SV.%d!" % level, Vector2(280, 120), UITheme.GOLD)
-
-
-func _on_recipe_unlocked(id: String) -> void:
-	FX.popup("Açıldı: %s" % GameState.recipe_name(id), Vector2(280, 140), UITheme.GOOD)
+func _refresh_bubble() -> void:
+	var panel: Panel = _bubble.get_meta("panel")
+	if _forging or _order == null or not _customer.visible or _customer.position.distance_to(CUST_COUNTER) > 8.0:
+		_bubble.visible = false
+		panel.visible = false
+		return
+	_bubble.text = _order.request_label(GameState.recipe_name(_order.recipe_id))
+	_bubble.visible = true
+	panel.visible = true
+	var sz := _bubble.get_minimum_size()
+	panel.size = Vector2(maxf(sz.x + 10, 48), maxf(sz.y + 6, 12))
+	_bubble.position = Vector2(5, 3)
+	_bubble.size = Vector2(panel.size.x - 10, panel.size.y - 6)
+	panel.position = Vector2(
+		clampf(_customer.position.x - panel.size.x * 0.3, 4, 320 - panel.size.x - 4),
+		maxf(_customer.position.y - panel.size.y - 6, 30)
+	)
 
 
 func _on_tutorial(step: int) -> void:
 	var texts := {
-		0: "1. Toptancıdan 2 demir al (her biri 5 altın).",
-		1: "2. Örste Kısa Kılıç döv. Körükle ısıyı yeşil bölgeye getir, sonra vur.",
-		2: "Isı tatlı bölgedeyken yeşil pencerede Boşluk veya sol tık ile vur.",
-		3: "3. Kılıç hazır. Sağdaki savaşçıya teslim et.",
-		4: "Kazancını örs yükseltmesine biriktir — yeni tarifler açılacak.",
+		0: "1. Soldaki toptancıdan 2 demir al.",
+		1: "2. Örste döv: körükle ısıt, yeşil pencerede vur.",
+		2: "Isı yeşilken Boşluk veya sol tık ile vur.",
+		3: "3. Tezgâhtaki savaşçıya teslim et.",
+		4: "Kazancını örse yatır — yeni tarifler açılır.",
 	}
-	var tip_panel: Panel = _tutorial.get_meta("panel") if _tutorial.has_meta("panel") else null
+	var tip_panel: Panel = _tutorial.get_meta("panel")
 	if step >= GameState.TUTORIAL_DONE:
 		_tutorial.text = ""
-		if tip_panel:
-			tip_panel.visible = false
+		tip_panel.visible = false
 	else:
-		if tip_panel:
-			tip_panel.visible = true
+		tip_panel.visible = true
 		_tutorial.text = String(texts.get(step, ""))
 
 
@@ -357,72 +508,64 @@ func _on_message(text: String, kind: String) -> void:
 	_log.add_theme_color_override("font_color", UITheme.BAD if kind == "error" else UITheme.GOOD)
 
 
+func _on_anvil(level: int) -> void:
+	_on_state_refresh()
+	FX.flash(Color(1, 0.85, 0.4, 0.4), 0.28)
+	FX.shake(5.0, 0.28)
+	FX.popup("ÖRS SV.%d!" % level, Vector2(150, 70), UITheme.GOLD)
+
+
+func _on_recipe_unlocked(id: String) -> void:
+	FX.popup("Açıldı: %s" % GameState.recipe_name(id), Vector2(150, 80), UITheme.GOOD)
+	_on_state_refresh()
+
+
 func _on_mute() -> void:
-	var muted := AudioManager.toggle_mute()
-	EventBus.message_sent.emit("Ses kapalı." if muted else "Ses açık.", "ok")
+	AudioManager.toggle_mute()
 
 
 func _on_buy_iron() -> void:
 	if _busy():
 		return
-	if GameState.buy_iron():
-		AudioManager.play("coins2")
-		FX.popup("−%d" % GameState.iron_price(), Vector2(80, 200), UITheme.BAD)
-	else:
-		AudioManager.play("error")
+	GameState.buy_iron()
+	if GameState.iron() >= 2:
+		GameState.advance_tutorial(1)
 
 
 func _on_buy_copper() -> void:
-	if _busy():
-		return
-	if GameState.buy_material("copper"):
-		AudioManager.play("coins2")
-	else:
-		AudioManager.play("error")
+	if not _busy():
+		GameState.buy_material("copper")
 
 
 func _on_buy_coal() -> void:
-	if _busy():
-		return
-	if GameState.buy_material("coal"):
-		AudioManager.play("coins2")
-	else:
-		AudioManager.play("error")
+	if not _busy():
+		GameState.buy_material("coal")
 
 
 func _on_smelt() -> void:
-	if _busy():
-		return
-	if GameState.smelt_steel():
-		AudioManager.play("confirm")
-		FX.popup("Çelik!", Vector2(120, 90), UITheme.GOLD)
-	else:
-		AudioManager.play("error")
+	if not _busy():
+		GameState.smelt_steel()
 
 
 func _on_forge() -> void:
-	if _busy():
+	if _busy() or not GameState.can_forge(GameState.selected_recipe):
 		return
-	var id := GameState.selected_recipe
-	if not GameState.can_forge(id):
-		EventBus.message_sent.emit("%s için malzeme yetmiyor." % GameState.recipe_name(id), "error")
-		AudioManager.play("error")
-		return
-	if not GameState.consume_for_forge(id):
+	if not GameState.consume_for_forge(GameState.selected_recipe):
 		return
 	_forging = true
 	_on_state_refresh()
+	_smith.set_mode("hammer")
 	GameState.advance_tutorial(2)
-	EventBus.forge_started.emit(id)
-	var forge: CanvasLayer = FORGE_SCENE.instantiate()
-	if forge.has_method("setup"):
-		forge.setup(id)
-	forge.finished.connect(_on_forge_finished)
-	add_child(forge)
+	var mini: Node = FORGE_SCENE.instantiate()
+	mini.recipe_id = GameState.selected_recipe
+	mini.finished.connect(_on_forge_done)
+	add_child(mini)
 
 
-func _on_forge_finished(_result: Dictionary) -> void:
+func _on_forge_done(_result: Dictionary) -> void:
 	_forging = false
+	_smith.set_mode("idle")
+	GameState.advance_tutorial(3)
 	_on_state_refresh()
 
 
@@ -432,14 +575,22 @@ func _on_sell() -> void:
 	var result := GameState.sell_item(_order)
 	if bool(result.get("ok", false)):
 		AudioManager.play("coins")
-		FX.popup("+%d" % int(result.get("gold", 0)), Vector2(400, 160), UITheme.GOOD)
+		FX.popup("+%d" % int(result.get("gold", 0)), Vector2(180, 110), UITheme.GOOD)
 		FX.shake(2.0, 0.12)
+		var q := String(result.get("quality", ""))
+		if q == Quality.IYI or q == Quality.MUKEMMEL:
+			_customer.show_emote(_happy)
+		elif q == Quality.KOTU:
+			_customer.show_emote(_angry)
+		else:
+			_customer.show_emote(_happy, 0.6)
+		GameState.advance_tutorial(4)
 		var day_done := bool(result.get("day_done", false))
 		await _depart_customer()
 		if day_done:
 			_open_summary()
 		else:
-			await get_tree().create_timer(0.45).timeout
+			await get_tree().create_timer(0.4).timeout
 			_arrive_customer()
 	else:
 		AudioManager.play("error")
@@ -462,30 +613,37 @@ func _arrive_customer() -> void:
 	_order = _source.next_order()
 	if _order == null:
 		return
-	_warrior.visible = true
-	_warrior.position = Vector2(600, 196)
+	if GameState.is_unlocked(_order.recipe_id):
+		GameState.select_recipe(_order.recipe_id)
+	var skin := "warrior"
+	if _order.customer_name.hash() % 2 == 1 and ResourceLoader.exists("res://assets/game/anim/warrior_b_0.png"):
+		skin = "warrior_b"
+	_customer.set_skins(
+		_tex("res://assets/game/anim/%s_0.png" % skin),
+		[_tex("res://assets/game/anim/%s_0.png" % skin), _tex("res://assets/game/anim/%s_1.png" % skin)]
+	)
+	_customer.visible = true
+	_customer.position = DOOR_POS
 	AudioManager.play("door_open")
-	var tw := create_tween()
-	tw.tween_property(_warrior, "position", Vector2(416, 184), 0.7).set_trans(Tween.TRANS_SINE)
-	tw.finished.connect(_refresh_bubble)
 	EventBus.order_changed.emit()
 	EventBus.message_sent.emit(_order.request_label(GameState.recipe_name(_order.recipe_id)), "ok")
 	_on_state_refresh()
+	await _customer.walk_to(CUST_COUNTER, 0.75)
+	_refresh_bubble()
 
 
 func _depart_customer() -> void:
 	_bubble.visible = false
-	var panel: Panel = _bubble.get_meta("panel") if _bubble.has_meta("panel") else null
-	if panel:
-		panel.visible = false
+	var panel: Panel = _bubble.get_meta("panel")
+	panel.visible = false
 	_order = null
 	EventBus.order_changed.emit()
 	_on_state_refresh()
-	var tw := create_tween()
-	tw.tween_property(_warrior, "position", Vector2(620, 196), 0.55).set_trans(Tween.TRANS_SINE)
-	await tw.finished
-	_warrior.visible = false
+	_smith.walk_to(SMITH_COUNTER, 0.35)
+	await _customer.walk_to(Vector2(300, 122), 0.55)
+	_customer.visible = false
 	AudioManager.play("door_close")
+	_smith.walk_to(SMITH_ANVIL, 0.4)
 
 
 func _open_summary() -> void:
@@ -502,29 +660,6 @@ func _on_summary_closed() -> void:
 	_on_state_refresh()
 	await get_tree().create_timer(0.4).timeout
 	_arrive_customer()
-
-
-func _refresh_bubble() -> void:
-	var panel: Panel = _bubble.get_meta("panel") if _bubble.has_meta("panel") else null
-	if _order == null:
-		if panel:
-			panel.visible = false
-		else:
-			_bubble.visible = false
-		return
-	_bubble.text = _order.request_label(GameState.recipe_name(_order.recipe_id))
-	_bubble.visible = true
-	_bubble.autowrap_mode = TextServer.AUTOWRAP_OFF
-	if panel:
-		panel.visible = true
-		var sz := _bubble.get_minimum_size()
-		panel.size = Vector2(maxf(sz.x + 14, 80), maxf(sz.y + 10, 18))
-		panel.position = Vector2(_warrior.position.x - panel.size.x * 0.35, _warrior.position.y - panel.size.y - 8)
-		_bubble.position = Vector2(6, 4)
-		_bubble.size = Vector2(panel.size.x - 12, panel.size.y - 6)
-	else:
-		_bubble.visible = true
-		_bubble.position = Vector2(_warrior.position.x - 70, _warrior.position.y - 30)
 
 
 func _unhandled_input(event: InputEvent) -> void:

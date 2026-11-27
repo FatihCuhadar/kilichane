@@ -4,34 +4,43 @@
       "level": 1,
       "name": "Taş Örs",
       "cost": 0,
-      "window": 0.18,
-      "heat_decay": 0.14,
+      "window": 0.3,
+      "heat_decay": 0.1,
       "waste": 0.15,
-      "heat_sweet": [0.55, 0.85],
-      "period": 1.15,
-      "bellows_power": 0.12,
+      "heat_sweet": [
+        0.4,
+        0.85
+      ],
+      "period": 1.35,
+      "bellows_power": 0.14,
       "max_quality": "iyi"
     },
     {
       "level": 2,
       "name": "Demir Örs",
-      "cost": 90,
-      "window": 0.28,
-      "heat_decay": 0.08,
+      "cost": 70,
+      "window": 0.36,
+      "heat_decay": 0.07,
       "waste": 0.05,
-      "heat_sweet": [0.50, 0.88],
-      "period": 1.28,
-      "bellows_power": 0.13,
+      "heat_sweet": [
+        0.38,
+        0.88
+      ],
+      "period": 1.4,
+      "bellows_power": 0.15,
       "max_quality": "iyi"
     },
     {
       "level": 3,
       "name": "Çelik Örs",
       "cost": 220,
-      "window": 0.30,
+      "window": 0.3,
       "heat_decay": 0.06,
       "waste": 0.02,
-      "heat_sweet": [0.48, 0.90],
+      "heat_sweet": [
+        0.48,
+        0.9
+      ],
       "period": 1.32,
       "bellows_power": 0.14,
       "max_quality": "mukemmel"
@@ -43,7 +52,10 @@
       "window": 0.32,
       "heat_decay": 0.05,
       "waste": 0.01,
-      "heat_sweet": [0.45, 0.90],
+      "heat_sweet": [
+        0.45,
+        0.9
+      ],
       "period": 1.36,
       "bellows_power": 0.15,
       "max_quality": "mukemmel"
@@ -55,8 +67,11 @@
       "window": 0.34,
       "heat_decay": 0.04,
       "waste": 0.0,
-      "heat_sweet": [0.42, 0.92],
-      "period": 1.40,
+      "heat_sweet": [
+        0.42,
+        0.92
+      ],
+      "period": 1.4,
       "bellows_power": 0.16,
       "max_quality": "mukemmel"
     }

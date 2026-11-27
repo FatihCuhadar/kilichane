@@ -17,6 +17,7 @@ Bu depoda kullanılan her üçüncü taraf varlık ve motor burada listelenir. A
 | Anvil (32×32 gri PNG) | nightowl, Momentmal, Jordan Irwin (AntumDeluge) | CC0 | https://opengameart.org/content/anvil-2 | Örs sparaytı. Atıf zorunlu değil. |
 | `furnace_fire.png` / `furnace_top.png` / `furnace_32.png` | Kenney Tiny Dungeon 007 ve 019 karolarının recolor türevi | CC0 1.0 (türev) | bkz. Tiny Dungeon | `assets/licenses/DERIVED.txt`. |
 | `shop_bg.png` | Tiny Dungeon + Tiny Town karolarının kompozisyonu | CC0 1.0 (türev) | bkz. ilgili paketler | `assets/licenses/DERIVED.txt`. |
+| Kenney UI Pack (ölçeklenmiş 9-dilim düğme/panel) | Kenney | CC0 1.0 | https://kenney.nl/assets/ui-pack — metin: `assets/licenses/kenney-ui-pack-License.txt` | 320×180 arayüz düğmeleri. |
 
 ## Bu dilimde kullanılan sesler
 
@@ -33,7 +34,6 @@ Fatih üstten bakış ve Pixel Village Pack (CC0) için onay verdi. Dilimde gör
 | --- | --- | --- | --- |
 | Pixel Village Pack (lazydev_OH) | CC0 1.0 (sayfada AI üretimi açıklaması var) | https://lazydev-oh.itch.io/pixel-village-pack | itch üzerinden oturumsuz otomatik indirme yapılamadı; stil de 16×27 karakter / farklı palet. İleride elle eklenebilir. |
 | Kenney Roguelike Indoor pack | CC0 | https://kenney.nl/assets/roguelike-indoors — https://opengameart.org/content/roguelike-indoor-pack | İç mekân mobilyası Tiny Dungeon ile karşılandı. |
-| Kenney UI Pack | CC0 1.0 | https://kenney.nl/assets/ui-pack | Kenney Future yazı tipi Türkçe glif için doğrulanmadı; arayüz Godot varsayılan yazı tipini kullanıyor. |
 | Kenney Impact Sounds | CC0 1.0 | https://kenney.nl/assets/impact-sounds | OpenGameArt aynası bu turda 404 verdi; çekiç sesi olarak RPG SFX metal kaplar kullanıldı. |
 
 Yeni bir asset eklenince bu dosya, `CREDITS.md` ve `assets/licenses/` birlikte güncellenmelidir.

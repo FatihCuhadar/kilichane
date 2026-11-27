@@ -36,7 +36,7 @@ func _test_recipes() -> void:
 	_ok("yalnızca short_sword açık", unlocked == ["short_sword"], str(unlocked))
 	var rec := GameState.recipe("short_sword")
 	_ok("kısa kılıç 2 demir", int(rec.get("inputs", {}).get("iron", 0)) == 2)
-	_ok("kısa kılıç taban 18", int(rec.get("base_price", 0)) == 18)
+	_ok("kısa kılıç taban 22", int(rec.get("base_price", 0)) == 22)
 	_ok("kısa kılıç 4 vuruş", int(rec.get("hits", 0)) == 4)
 	_ok("yatağan kilitli", not GameState.is_unlocked("yatagan"))
 
@@ -60,6 +60,12 @@ func _test_quality() -> void:
 	var wide := Quality.score_hit(0.38, 0.7, 0.28, sweet)
 	var narrow := Quality.score_hit(0.38, 0.7, 0.18, sweet)
 	_ok("Sv.2 penceresi daha affedici", float(wide["score"]) > float(narrow["score"]))
+	# Human-like: 4 hits near window center with sweet heat should grade İyi+.
+	var human := Quality.score_hit(0.50, 0.62, 0.30, [0.40, 0.85])
+	_ok("insan vuruşu pencerede", bool(human["in_window"]) and bool(human["in_sweet"]))
+	_ok("insan vuruşu yüksek skor", float(human["score"]) >= 0.8, str(human["score"]))
+	var slightly_late := Quality.score_hit(0.62, 0.62, 0.30, [0.40, 0.85])
+	_ok("hafif geç hâlâ isabet", bool(slightly_late["in_window"]), str(slightly_late))
 
 
 func _test_economy() -> void:
@@ -118,9 +124,9 @@ func _test_gamestate_loop() -> void:
 	_ok("satış oldu", bool(sale.get("ok", false)))
 	_ok("altın arttı", GameState.gold > 40, str(GameState.gold))
 	_ok("kılıç stoktan düştü", not GameState.has_item("short_sword"))
-	# Afford anvil 2: cost 90, we have 40 + sale (~22). Give remaining gold.
-	GameState.gold = 90
-	_ok("90 altınla yükseltilebilir", GameState.can_upgrade_anvil())
+	# Afford anvil 2: cost 70.
+	GameState.gold = 70
+	_ok("70 altınla yükseltilebilir", GameState.can_upgrade_anvil())
 	_ok("örs Sv.2 olur", GameState.upgrade_anvil() and GameState.anvil_level == 2)
 	var l1 := GameState.anvil_config(1)
 	var l2 := GameState.anvil_config(2)

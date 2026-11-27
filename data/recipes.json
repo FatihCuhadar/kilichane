@@ -1,25 +1,59 @@
 {
   "materials": {
-    "iron": {"id": "iron", "name": "Demir Cevheri", "buy_price": 5},
-    "copper": {"id": "copper", "name": "Bakır Cevheri", "buy_price": 7},
-    "coal": {"id": "coal", "name": "Kömür", "buy_price": 3},
-    "steel": {"id": "steel", "name": "Çelik Külçe", "buy_price": 14}
+    "iron": {
+      "id": "iron",
+      "name": "Demir Cevheri",
+      "buy_price": 5
+    },
+    "copper": {
+      "id": "copper",
+      "name": "Bakır Cevheri",
+      "buy_price": 7
+    },
+    "coal": {
+      "id": "coal",
+      "name": "Kömür",
+      "buy_price": 3
+    },
+    "steel": {
+      "id": "steel",
+      "name": "Çelik Külçe",
+      "buy_price": 14
+    }
   },
   "recipes": [
     {
       "id": "short_sword",
       "name": "Kısa Kılıç",
-      "inputs": {"iron": 2},
-      "unlock": {"type": "start"},
-      "base_price": 18,
+      "inputs": {
+        "iron": 2
+      },
+      "unlock": {
+        "type": "start"
+      },
+      "base_price": 22,
       "hits": 4,
       "unlocked": true
     },
     {
       "id": "iron_knife",
       "name": "Demir Bıçak",
-      "inputs": {"iron": 1},
-      "unlock": {"type": "or", "any": [{"type": "sales", "count": 3}, {"type": "anvil", "level": 2}]},
+      "inputs": {
+        "iron": 1
+      },
+      "unlock": {
+        "type": "or",
+        "any": [
+          {
+            "type": "sales",
+            "count": 3
+          },
+          {
+            "type": "anvil",
+            "level": 2
+          }
+        ]
+      },
       "base_price": 12,
       "hits": 3,
       "unlocked": false
@@ -27,8 +61,13 @@
     {
       "id": "horseshoe",
       "name": "Nal",
-      "inputs": {"iron": 1},
-      "unlock": {"type": "anvil", "level": 2},
+      "inputs": {
+        "iron": 1
+      },
+      "unlock": {
+        "type": "anvil",
+        "level": 2
+      },
       "base_price": 11,
       "hits": 3,
       "unlocked": false
@@ -36,8 +75,13 @@
     {
       "id": "copper_dagger",
       "name": "Bakır Hançer",
-      "inputs": {"copper": 2},
-      "unlock": {"type": "and", "all": [{"type": "anvil", "level": 2}, {"type": "sales", "count": 8}]},
+      "inputs": {
+        "copper": 2
+      },
+      "unlock": {
+        "type": "anvil",
+        "level": 2
+      },
       "base_price": 22,
       "hits": 4,
       "unlocked": false
@@ -45,8 +89,22 @@
     {
       "id": "spear",
       "name": "Mızrak",
-      "inputs": {"iron": 3},
-      "unlock": {"type": "and", "all": [{"type": "anvil", "level": 2}, {"type": "recipe", "id": "short_sword"}]},
+      "inputs": {
+        "iron": 3
+      },
+      "unlock": {
+        "type": "and",
+        "all": [
+          {
+            "type": "anvil",
+            "level": 2
+          },
+          {
+            "type": "recipe",
+            "id": "short_sword"
+          }
+        ]
+      },
       "base_price": 28,
       "hits": 5,
       "unlocked": false
@@ -54,8 +112,23 @@
     {
       "id": "shield",
       "name": "Kalkan",
-      "inputs": {"iron": 3, "copper": 1},
-      "unlock": {"type": "or", "any": [{"type": "reputation", "value": 2}, {"type": "sales", "count": 12}]},
+      "inputs": {
+        "iron": 3,
+        "copper": 1
+      },
+      "unlock": {
+        "type": "or",
+        "any": [
+          {
+            "type": "reputation",
+            "value": 2
+          },
+          {
+            "type": "sales",
+            "count": 12
+          }
+        ]
+      },
       "base_price": 36,
       "hits": 5,
       "unlocked": false
@@ -63,8 +136,14 @@
     {
       "id": "pala",
       "name": "Pala",
-      "inputs": {"iron": 2, "steel": 1},
-      "unlock": {"type": "anvil", "level": 3},
+      "inputs": {
+        "iron": 2,
+        "steel": 1
+      },
+      "unlock": {
+        "type": "anvil",
+        "level": 3
+      },
       "base_price": 44,
       "hits": 5,
       "unlocked": false
@@ -72,8 +151,13 @@
     {
       "id": "cauldron",
       "name": "Kazan",
-      "inputs": {"copper": 4},
-      "unlock": {"type": "anvil", "level": 3},
+      "inputs": {
+        "copper": 4
+      },
+      "unlock": {
+        "type": "anvil",
+        "level": 3
+      },
       "base_price": 40,
       "hits": 5,
       "unlocked": false
@@ -81,8 +165,22 @@
     {
       "id": "yatagan",
       "name": "Yatağan",
-      "inputs": {"steel": 3},
-      "unlock": {"type": "and", "all": [{"type": "anvil", "level": 3}, {"type": "recipe", "id": "pala"}]},
+      "inputs": {
+        "steel": 3
+      },
+      "unlock": {
+        "type": "and",
+        "all": [
+          {
+            "type": "anvil",
+            "level": 3
+          },
+          {
+            "type": "recipe",
+            "id": "pala"
+          }
+        ]
+      },
       "base_price": 62,
       "hits": 5,
       "unlocked": false
@@ -90,8 +188,14 @@
     {
       "id": "expedition_spear",
       "name": "Sefer Mızrağı",
-      "inputs": {"steel": 3, "copper": 1},
-      "unlock": {"type": "reputation", "value": 5},
+      "inputs": {
+        "steel": 3,
+        "copper": 1
+      },
+      "unlock": {
+        "type": "reputation",
+        "value": 5
+      },
       "base_price": 90,
       "hits": 5,
       "unlocked": false
