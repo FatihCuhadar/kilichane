@@ -85,6 +85,9 @@ func _build_menu() -> void:
 	var cont := UITheme.button("Devam et", Vector2(120, 18), 9)
 	cont.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	cont.disabled = not GameState.has_save()
+	if cont.disabled:
+		cont.modulate = Color(0.45, 0.42, 0.38)
+		cont.tooltip_text = "Kayıt bulunamadı"
 	cont.pressed.connect(_on_continue)
 	col.add_child(cont)
 

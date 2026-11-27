@@ -23,9 +23,9 @@ var _cam: Camera2D
 var _anvil_spr: Sprite2D
 var _anvil_fx: CPUParticles2D
 var _fire: AnimatedSprite2D
-var _smith
-var _merchant
-var _customer
+var _smith: Node2D
+var _merchant: Node2D
+var _customer: Node2D
 var _display: Array = []
 var _bubble: Label
 var _hud_root: Control
@@ -558,8 +558,8 @@ func _refresh_bubble() -> void:
 	panel.size = Vector2(maxf(sz.x + 12, 52), maxf(sz.y + 8, 14))
 	_bubble.position = Vector2(6, 3)
 	_bubble.size = Vector2(panel.size.x - 12, panel.size.y - 6)
-	var cx := _customer.position.x + 8.0
-	var top := _customer.position.y
+	var cx: float = _customer.position.x + 8.0
+	var top: float = _customer.position.y
 	panel.position = Vector2(
 		clampf(cx - panel.size.x * 0.5, 4, 320 - panel.size.x - 4),
 		maxf(top - panel.size.y - 8, 18)
