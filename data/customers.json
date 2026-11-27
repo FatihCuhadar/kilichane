@@ -1,0 +1,10 @@
+{
+  "warriors": [
+    {"name": "Alparslan", "title": "Sipahi"},
+    {"name": "Turgut", "title": "Akıncı"},
+    {"name": "Leyla", "title": "Muhafız"},
+    {"name": "Baybars", "title": "Cengâver"},
+    {"name": "Selcan", "title": "Savaşçı"},
+    {"name": "Gökhan", "title": "Yolcu"}
+  ]
+}

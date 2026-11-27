@@ -1,0 +1,12 @@
+# Godot 4 local cache (do not commit)
+.godot/
+
+# Rebuildable export output
+/export/
+/android/
+
+# OS / editor junk
+*~
+.DS_Store
+*.swp
+Thumbs.db

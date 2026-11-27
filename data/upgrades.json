@@ -1,0 +1,64 @@
+{
+  "anvil": [
+    {
+      "level": 1,
+      "name": "Taş Örs",
+      "cost": 0,
+      "window": 0.18,
+      "heat_decay": 0.14,
+      "waste": 0.15,
+      "heat_sweet": [0.55, 0.85],
+      "period": 1.15,
+      "bellows_power": 0.12,
+      "max_quality": "iyi"
+    },
+    {
+      "level": 2,
+      "name": "Demir Örs",
+      "cost": 90,
+      "window": 0.28,
+      "heat_decay": 0.08,
+      "waste": 0.05,
+      "heat_sweet": [0.50, 0.88],
+      "period": 1.28,
+      "bellows_power": 0.13,
+      "max_quality": "iyi"
+    },
+    {
+      "level": 3,
+      "name": "Çelik Örs",
+      "cost": 220,
+      "window": 0.30,
+      "heat_decay": 0.06,
+      "waste": 0.02,
+      "heat_sweet": [0.48, 0.90],
+      "period": 1.32,
+      "bellows_power": 0.14,
+      "max_quality": "mukemmel"
+    },
+    {
+      "level": 4,
+      "name": "Usta Örsü",
+      "cost": 400,
+      "window": 0.32,
+      "heat_decay": 0.05,
+      "waste": 0.01,
+      "heat_sweet": [0.45, 0.90],
+      "period": 1.36,
+      "bellows_power": 0.15,
+      "max_quality": "mukemmel"
+    },
+    {
+      "level": 5,
+      "name": "Kılıçhane Örsü",
+      "cost": 700,
+      "window": 0.34,
+      "heat_decay": 0.04,
+      "waste": 0.0,
+      "heat_sweet": [0.42, 0.92],
+      "period": 1.40,
+      "bellows_power": 0.16,
+      "max_quality": "mukemmel"
+    }
+  ]
+}

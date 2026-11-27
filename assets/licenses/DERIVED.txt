@@ -1,0 +1,1 @@
+furnace_fire.png and furnace_top.png are recolors of Kenney Tiny Dungeon tiles 019 and 007 (CC0 1.0). shop_bg.png is a composition of Kenney Tiny Dungeon and Tiny Town tiles (CC0 1.0).

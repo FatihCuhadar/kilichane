@@ -1,0 +1,22 @@
+# Kılıçhane — Krediler
+
+**Kılıçhane** © Fatih Çuhadar.
+
+2D piksel bir demirci dükkânı tycoon oyunu. İlk oynanabilir dilim.
+
+## Motor
+
+Bu oyun [Godot Engine](https://godotengine.org/) 4.7.2 ile yapılmıştır.
+
+Godot Engine, MIT lisansı altındadır. Telif: Juan Linietsky, Ariel Manzur ve Godot Engine katkıda bulunanları. Ayrıntı: https://godotengine.org/license/
+
+## Asset teşekkürleri (CC0, atıf zorunlu değil)
+
+- **Kenney** — Tiny Dungeon, Tiny Town, Interface Sounds, 50 RPG sound effects. https://kenney.nl
+- **nightowl, Momentmal, Jordan Irwin (AntumDeluge)** — örs sparaytı. https://opengameart.org/content/anvil-2
+
+Kullanılan her dosyanın lisansı `LICENSES.md` ve `assets/licenses/` içinde kayıtlıdır.
+
+## Dilim notu
+
+Bu sürüm ücretsiz bir oynanabilir dilimdir. itch.io yayını henüz kararlaştırılmadı; bu depo yayın platformu değildir.

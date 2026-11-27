@@ -1,0 +1,39 @@
+# Lisanslar
+
+Bu depoda kullanılan her üçüncü taraf varlık ve motor burada listelenir. Asıl lisans metinleri `assets/licenses/` altındadır. CC0 atıf zorunlu kılmaz; yine de teşekkür için yazarlar yazılmıştır.
+
+## Motor
+
+| Ad | Yazar | Lisans | Kaynak | Atıf |
+| --- | --- | --- | --- | --- |
+| Godot Engine 4.7.2 | Godot Engine contributors | MIT | https://godotengine.org/license/ | Gerekli (MIT bildirimi). Oyun içi kredi ve bu dosya yeterlidir. |
+
+## Bu dilimde kullanılan görseller
+
+| Paket / dosya | Yazar | Lisans | Kaynak | Not |
+| --- | --- | --- | --- | --- |
+| Kenney Tiny Dungeon (16×16, seçilen karolar) | Kenney | CC0 1.0 | https://kenney.nl/assets/tiny-dungeon — ayna: https://opengameart.org/content/tiny-dungeon | Zemin, duvar, kapı, mobilya, karakterler, silah ve eşya ikonları. Asıl metin: `assets/licenses/kenney-tiny-dungeon-License.txt`. |
+| Kenney Tiny Town (16×16, seçilen karolar) | Kenney | CC0 1.0 | https://kenney.nl/assets/tiny-town — ayna: https://opengameart.org/content/tiny-town | Çimen, patika, cevher yığını, sikke, çuval, tabela, kapı boşluğu. Asıl metin: `assets/licenses/kenney-tiny-town-License.txt`. |
+| Anvil (32×32 gri PNG) | nightowl, Momentmal, Jordan Irwin (AntumDeluge) | CC0 | https://opengameart.org/content/anvil-2 | Örs sparaytı. Atıf zorunlu değil. |
+| `furnace_fire.png` / `furnace_top.png` / `furnace_32.png` | Kenney Tiny Dungeon 007 ve 019 karolarının recolor türevi | CC0 1.0 (türev) | bkz. Tiny Dungeon | `assets/licenses/DERIVED.txt`. |
+| `shop_bg.png` | Tiny Dungeon + Tiny Town karolarının kompozisyonu | CC0 1.0 (türev) | bkz. ilgili paketler | `assets/licenses/DERIVED.txt`. |
+
+## Bu dilimde kullanılan sesler
+
+| Paket / dosya | Yazar | Lisans | Kaynak | Kullanılan dosyalar |
+| --- | --- | --- | --- | --- |
+| Kenney Interface Sounds | Kenney | CC0 1.0 | https://kenney.nl/assets/interface-sounds — ayna: https://opengameart.org/content/interface-sounds | `click_001`, `confirmation_001`, `error_001`, `select_001`. Asıl metin: `assets/licenses/kenney-interface-sounds-License.txt`. |
+| Kenney 50 RPG sound effects | Kenney | CC0 | https://opengameart.org/content/50-rpg-sound-effects | `handleCoins`, `handleCoins2`, `metalPot1`, `metalPot2`, `metalClick`, `cloth2` (körük), `doorOpen_1`, `doorClose_1`. Asıl metin: `assets/licenses/kenney-rpg-sounds-License.txt`. |
+
+## Onaylanan ama bu committe kullanılmayan paketler
+
+Fatih üstten bakış ve Pixel Village Pack (CC0) için onay verdi. Dilimde görsel tutarlılık için 16×16 Kenney Tiny Dungeon / Tiny Town tercih edildi (aynı palet ve oran).
+
+| Paket | Lisans | Kaynak | Neden yok |
+| --- | --- | --- | --- |
+| Pixel Village Pack (lazydev_OH) | CC0 1.0 (sayfada AI üretimi açıklaması var) | https://lazydev-oh.itch.io/pixel-village-pack | itch üzerinden oturumsuz otomatik indirme yapılamadı; stil de 16×27 karakter / farklı palet. İleride elle eklenebilir. |
+| Kenney Roguelike Indoor pack | CC0 | https://kenney.nl/assets/roguelike-indoors — https://opengameart.org/content/roguelike-indoor-pack | İç mekân mobilyası Tiny Dungeon ile karşılandı. |
+| Kenney UI Pack | CC0 1.0 | https://kenney.nl/assets/ui-pack | Kenney Future yazı tipi Türkçe glif için doğrulanmadı; arayüz Godot varsayılan yazı tipini kullanıyor. |
+| Kenney Impact Sounds | CC0 1.0 | https://kenney.nl/assets/impact-sounds | OpenGameArt aynası bu turda 404 verdi; çekiç sesi olarak RPG SFX metal kaplar kullanıldı. |
+
+Yeni bir asset eklenince bu dosya, `CREDITS.md` ve `assets/licenses/` birlikte güncellenmelidir.

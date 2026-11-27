@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/forge/ForgeMinigame.gd" id="1_forge"]
+
+[node name="ForgeMinigame" type="CanvasLayer"]
+layer = 20
+script = ExtResource("1_forge")
