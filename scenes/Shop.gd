@@ -422,6 +422,8 @@ func _hook_tip(btn: Control, text: String) -> void:
 
 
 func _on_btn_hover(btn: Control) -> void:
+	if _busy():
+		return
 	_show_tip(String(btn.get_meta("tip", "")), btn)
 
 
@@ -443,6 +445,8 @@ func _show_tip(text: String, around: Control) -> void:
 
 
 func _hide_tip() -> void:
+	if _tooltip == null:
+		return
 	_tooltip.visible = false
 	(_tooltip.get_meta("panel") as Panel).visible = false
 
@@ -453,7 +457,9 @@ func _hotspot(rect: Rect2, tip: String, cb: Callable) -> Button:
 	b.size = rect.size
 	b.flat = true
 	b.modulate = Color(1, 1, 1, 0)
-	b.tooltip_text = tip
+	# Own tooltip (HUD layer) instead of the native popup, which would float
+	# above the chapter card / summary when the mouse rests on a hotspot.
+	_hook_tip(b, tip)
 	b.pressed.connect(cb)
 	return b
 
@@ -760,6 +766,7 @@ func _maybe_show_card() -> void:
 	if GameState.chapter <= GameState.chapter_seen:
 		return
 	_card_open = true
+	_hide_tip()
 	_on_state_refresh()
 	var card: CanvasLayer = CARD_SCRIPT.new()
 	card.chapter = GameState.chapter
@@ -824,6 +831,7 @@ func _on_forge() -> void:
 	if not GameState.consume_for_forge(GameState.selected_recipe):
 		return
 	_forging = true
+	_hide_tip()
 	_on_state_refresh()
 	_smith.set_mode("hammer")
 	_smith.face_left(true)
@@ -927,6 +935,7 @@ func _depart_customer() -> void:
 
 func _open_summary() -> void:
 	_summary_open = true
+	_hide_tip()
 	_on_state_refresh()
 	var popup: CanvasLayer = DAY_SCENE.instantiate()
 	popup.closed.connect(_on_summary_closed)
