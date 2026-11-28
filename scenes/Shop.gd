@@ -204,7 +204,7 @@ func _build_world() -> void:
 	for i in range(RACK_SLOTS):
 		var d := Sprite2D.new()
 		d.centered = false
-		d.position = RACK_POS + Vector2(4 + (i % 4) * 15, 6 + (i / 4) * 19)
+		d.position = RACK_POS + Vector2(3 + (i % 4) * 16, 6 + (i / 4) * 18)
 		d.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		d.visible = false
 		_world.add_child(d)
@@ -213,7 +213,7 @@ func _build_world() -> void:
 	for i in range(SHOWCASE_SLOTS):
 		var sc := Sprite2D.new()
 		sc.centered = false
-		sc.position = Vector2(98 + i * 15, 100)
+		sc.position = Vector2(96 + i * 16, 101)
 		sc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sc.visible = false
 		sc.z_index = 1
@@ -302,7 +302,7 @@ func _build_hud() -> void:
 	_btn_recipe_prev.pressed.connect(func() -> void: _cycle_recipe(-1))
 	_recipe_row.add_child(_btn_recipe_prev)
 	_recipe_icon = UITheme.icon("")
-	_recipe_icon.custom_minimum_size = Vector2(14, 14)
+	_recipe_icon.custom_minimum_size = Vector2(16, 12)
 	_recipe_row.add_child(_recipe_icon)
 	_recipe_name = UITheme.label("Kısa Kılıç", 9, UITheme.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 	_recipe_name.custom_minimum_size = Vector2(90, 12)
@@ -384,7 +384,7 @@ func _build_hud() -> void:
 	brow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
 	bubble_panel.add_child(brow)
 	_bubble_icon = UITheme.icon("")
-	_bubble_icon.custom_minimum_size = Vector2(12, 12)
+	_bubble_icon.custom_minimum_size = Vector2(16, 12)
 	brow.add_child(_bubble_icon)
 	_bubble = UITheme.label("", 9, UITheme.CREAM, HORIZONTAL_ALIGNMENT_LEFT)
 	_bubble.autowrap_mode = TextServer.AUTOWRAP_OFF

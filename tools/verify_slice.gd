@@ -226,6 +226,9 @@ func _test_art() -> void:
 		var ws: Texture2D = load("res://assets/game/work_sheet_%s.png" % rid)
 		_ok("iş parçası sayfası %s (6 ısı × 4 aşama)" % rid, ws != null and ws.get_size() == Vector2(480, 128))
 	var hs: Texture2D = load("res://assets/game/hammer_sheet.png")
-	_ok("çekiç 4 kare 68×52", hs != null and hs.get_size() == Vector2(272, 52))
+	_ok("çekiç 4 kare 180×52", hs != null and hs.get_size() == Vector2(720, 52))
+	for rid in ["short_sword", "pala", "yatagan", "iron_knife", "copper_dagger", "spear", "expedition_spear", "horseshoe", "shield", "cauldron"]:
+		var ic: Texture2D = load("res://assets/ui/recipe_%s.png" % rid)
+		_ok("tarif ikonu %s 16×12" % rid, ic != null and ic.get_size() == Vector2(16, 12))
 	var bg: Texture2D = load("res://assets/game/shop_bg.png")
 	_ok("dükkân zemini 320×180", bg != null and bg.get_size() == Vector2(320, 180))

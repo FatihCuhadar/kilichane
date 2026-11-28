@@ -9,6 +9,7 @@ var _hud: CanvasLayer
 
 var _js_give_cb: JavaScriptObject
 var _js_broke_cb: JavaScriptObject
+var _js_fill_cb: JavaScriptObject
 var _js_slow_cb: JavaScriptObject
 var _slow_scale: float = 1.0
 var _js_freeze_cb: JavaScriptObject
@@ -31,10 +32,13 @@ func _ready() -> void:
 		JavaScriptBridge.get_interface("window")._khGiveCb = _js_give_cb
 		_js_broke_cb = JavaScriptBridge.create_callback(_on_js_broke)
 		JavaScriptBridge.get_interface("window")._khBrokeCb = _js_broke_cb
+		_js_fill_cb = JavaScriptBridge.create_callback(_on_js_fill)
+		JavaScriptBridge.get_interface("window")._khFillCb = _js_fill_cb
 		_js_slow_cb = JavaScriptBridge.create_callback(_on_js_slow)
 		JavaScriptBridge.get_interface("window")._khSlowCb = _js_slow_cb
 		JavaScriptBridge.eval("""
 			window._khBroke = function(){ if (window._khBrokeCb) window._khBrokeCb(); };
+			window._khFill = function(){ if (window._khFillCb) window._khFillCb(); };
 			window._khSlow = function(v){ if (window._khSlowCb) window._khSlowCb(v); };
 			window._khGive = function(n){ if (window._khGiveCb) window._khGiveCb(n); };
 			window._khFrozen = 0;
@@ -43,6 +47,23 @@ func _ready() -> void:
 				if (window._khFreezeCb) window._khFreezeCb(window._khFrozen);
 			};
 		""")
+
+
+## Debug-only: put one of every recipe on the rack and counter for art checks.
+func _on_js_fill(_args: Array) -> void:
+	var gs := get_node_or_null("/root/GameState")
+	if gs == null:
+		return
+	# Curated so the previously muddy shield / cauldron sit on both the rack and the counter.
+	var rack: Array = ["short_sword", "pala", "yatagan", "spear", "horseshoe", "shield", "cauldron", "expedition_spear"]
+	var counter: Array = ["shield", "cauldron", "pala", "yatagan", "horseshoe", "spear"]
+	gs.forged_log.clear()
+	gs.showcase.clear()
+	for i in range(rack.size() - 1, -1, -1):
+		gs.forged_log.append(String(rack[i]))
+	for id in counter:
+		gs.showcase.append(String(id))
+	EventBus.inventory_changed.emit()
 
 
 ## Debug-only: strip gold, ore and stock so the Halil credit rescue can be seen.

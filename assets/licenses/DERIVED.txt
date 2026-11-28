@@ -23,3 +23,8 @@ Pass 12 (tools/compose_pass12.py) - all pixels drawn in code, CC0:
 - assets/game/anvil.png, anvil_lv2.png, anvil_lv3.png: the LPC small anvil
   (CC-BY 3.0, bluecarrot16 - credit unchanged) now on an original stump with a
   ground shadow.
+
+- assets/ui/recipe_*.png (Pass 13): 16x12 icons hand-drawn from the
+  work-piece silhouettes, used on the rack, counter, recipe row and bubble. CC0.
+- assets/game/hammer_sheet.png: handle now runs off the right of the frame,
+  with a leather glove at the grip.

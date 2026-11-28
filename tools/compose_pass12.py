@@ -10,6 +10,7 @@ from e32 import c
 
 ROOT = Path(__file__).resolve().parent.parent
 GAME = ROOT / "assets/game"
+UI = ROOT / "assets/ui"
 U = 2  # one art unit = 2x2 screen pixels (matches the 2x forge anvil)
 DARK = c("181425")
 
@@ -317,8 +318,8 @@ def build_work():
 # ---------------------------------------------------------------- hammer ---
 import math
 
-HW, HH = 34, 26  # units -> 68x52 px
-HG = (28, 13)    # grip point
+HW, HH = 90, 26  # units -> 180x52 px; handle runs off the right of the 320 view
+HG = (28, 13)    # grip point (unchanged so the head still lands on the blade)
 HL = 18
 ANGLES = [196, 179, 162, 172]  # rest, mid-swing, impact, rebound (degrees)
 
@@ -346,7 +347,15 @@ def hammer_frame(deg):
     hx, hy = HG[0] + HL * math.cos(a), HG[1] + HL * math.sin(a)
     head_c = (round(hx), round(hy))
     handle = line_cells(HG, head_c)
-    # trim the handle end beyond the grip
+    # Continue the handle through the grip and off the right of the frame,
+    # so it reads as coming from off-screen rather than floating in mid-air.
+    dx, dy = HG[0] - head_c[0], HG[1] - head_c[1]
+    if dx == 0:
+        end = (HW - 1, HG[1])
+    else:
+        t = (HW - 1 - HG[0]) / dx
+        end = (HW - 1, max(1, min(HH - 2, round(HG[1] + t * dy))))
+    handle |= line_cells(HG, end)
     handle |= {(HG[0] + 1, HG[1]), (HG[0] + 1, HG[1] + 1)}
     x0, y0 = head_c[0] - 2, head_c[1] - 4
     head = rect(x0, y0, x0 + 4, y0 + 7) - {(x0, y0), (x0 + 4, y0), (x0, y0 + 7), (x0 + 4, y0 + 7)}
@@ -357,7 +366,18 @@ def hammer_frame(deg):
             return FIXED["w"] if (x + y) % 2 else c("3e2731")
         return FIXED["W"] if (y + (x // 3)) % 2 == 0 else FIXED["w"]
     g.fixed(handle, wood)
-    g.body(head - handle if False else head, HEAT[0])
+    # Leather glove at the grip, slightly thicker than the haft.
+    glove = rect(HG[0] - 1, HG[1] - 2, HG[0] + 3, HG[1] + 3)
+    glove |= {(HG[0] + 4, HG[1] - 1), (HG[0] + 4, HG[1]), (HG[0] + 4, HG[1] + 1),
+              (HG[0] + 5, HG[1]), (HG[0] - 2, HG[1] - 1), (HG[0] - 2, HG[1]),
+              (HG[0] - 2, HG[1] + 1)}
+    def leather(x, y):
+        # cuff (darker band) at the wrist, facing the off-screen arm
+        if x >= HG[0] + 3:
+            return c("3e2731") if y == HG[1] else c("733e39")
+        return FIXED["W"] if (x + y) % 2 == 0 else FIXED["w"]
+    g.fixed(glove, leather)
+    g.body(head, HEAT[0])
     # face band: dark line on the striking (lower) edge
     for x in range(x0 + 1, x0 + 4):
         g.put(x, y0 + 7, c("3a4466"))
@@ -436,6 +456,215 @@ def build_shop_anvils():
     print("shop anvils", SHOP_W, SHOP_H)
 
 
+
+# ----------------------------------------------------------- recipe icons ---
+ICON_W, ICON_H = 16, 12
+# Spears are too long to shrink whole; keep the head and a short shaft.
+SPEAR_HEAD = {"spear", "expedition_spear"}
+
+
+def fit_nn(im, tw, th):
+    """Integer-preferring nearest-neighbour fit into tw x th, centred."""
+    w, h = im.size
+    best = None
+    for d in (1, 2, 3, 4, 5, 6, 7, 8):
+        nw, nh = max(1, w // d), max(1, h // d)
+        if nw <= tw and nh <= th:
+            best = d
+            break
+    if best:
+        nw, nh = max(1, w // best), max(1, h // best)
+        scaled = im.resize((nw, nh), Image.NEAREST)
+    else:
+        s = min(tw / w, th / h)
+        nw, nh = max(1, int(round(w * s))), max(1, int(round(h * s)))
+        scaled = im.resize((nw, nh), Image.NEAREST)
+    out = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+    out.alpha_composite(scaled, ((tw - nw) // 2, (th - nh) // 2))
+    return out
+
+
+# 16x12 icon glyphs, squashed slightly so a sword still reads at HUD size.
+# Palette keys match the work-piece ramps (cold steel + wood + gold).
+ICON_CH = {
+    "D": "181425",  # outline
+    "s": "5a6988",  # steel shadow / edge
+    "G": "8b9bb4",  # steel mid
+    "L": "c0cbdc",  # steel light
+    "w": "733e39",  # leather / wood dark
+    "W": "b86f50",  # leather / wood mid
+    "Y": "feae34",  # gold
+    "y": "be4a2f",  # gold shadow
+    "n": "3e2731",  # dark interior (cauldron)
+}
+ICON_GLYPHS = {
+    "short_sword": [
+        "................",
+        "................",
+        "....LL..........",
+        "YyWWGGGGGGGGGGD.",
+        "YyWWGLLLLLLLLLLD",
+        "YyWWGGGGGGGGGGs.",
+        "....ss..........",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ],
+    "pala": [
+        "................",
+        "....LL..........",
+        "YyWWGGGGGGGGGD..",
+        "YyWWGLLLLLLLLLD.",
+        "YyWWGLLLLLLLLLLD",
+        "YyWWGGGGGGGGGGs.",
+        "....ss..........",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ],
+    "yatagan": [
+        "................",
+        "....LL..........",
+        "YyWWGGGGGGD.....",
+        "YyWWGLLLLLLLD...",
+        "YyWWGLLLLLLLLLD.",
+        "YyWWGGGGGGGGGGGD",
+        "....ss...ssssss.",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ],
+    "iron_knife": [
+        "................",
+        "................",
+        "...LL...........",
+        "YyWWGGGGGGGD....",
+        "YyWWGLLLLLLLD...",
+        "YyWWGGGGGGGs....",
+        "...ss...........",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ],
+    "copper_dagger": [
+        "................",
+        "....LL..........",
+        "YyWWGGGGGGGD....",
+        "YyWWGLLLLLLLLD..",
+        "YyWWGGGGGGGGs...",
+        "....ss..........",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ],
+    "spear": [
+        "................",
+        "..........LD....",
+        "WWWWWWyGGGGGLD..",
+        "WWWWWWyGGGGGGGLD",
+        "WWWWWWyGGGGGLD..",
+        "..........sD....",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ],
+    "expedition_spear": [
+        "................",
+        ".........Y.LD...",
+        "WWWWWWyGGGGGGLD.",
+        "WWWWWWyGGGGGGGLD",
+        "WWWWWWyGGGGGGLD.",
+        ".........y.sD...",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ],
+    "horseshoe": [
+        "................",
+        "...sGGGGGGs.....",
+        "..GLLLLLLLLG....",
+        ".sLL......LLs...",
+        ".GL........LG...",
+        ".GL........LG...",
+        ".sLL......LLs...",
+        "..GLs....sLG....",
+        "................",
+        "................",
+        "................",
+        "................",
+    ],
+    "shield": [
+        "................",
+        "..sGGGGGGGGGs...",
+        ".GLLLLLLLLLLLG..",
+        ".GLLssYYssLLLG..",
+        ".GLLLsYYsLLLLG..",
+        ".GLLLLLLLLLLLG..",
+        "..sGGGGGGGGGs...",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ],
+    "cauldron": [
+        "................",
+        "sG..........Gs..",
+        "sGGGGGGGGGGGGGs.",
+        ".GLnnnnnnnnnLG..",
+        ".GLLLLLLLLLLLG..",
+        ".sGGGGGGGGGGGs..",
+        "..sG......Gs....",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ],
+}
+
+
+def paint_icon(rows):
+    im = Image.new("RGBA", (ICON_W, ICON_H), (0, 0, 0, 0))
+    px = im.load()
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch in ICON_CH:
+                px[x, y] = c(ICON_CH[ch])
+    return im
+
+
+def build_icons():
+    """16x12 HUD / rack / bubble icons, hand-drawn from the work-piece silhouettes."""
+    for rid in RECIPE_SHAPES:
+        if rid in ICON_GLYPHS:
+            icon = paint_icon(ICON_GLYPHS[rid])
+        else:
+            sh = Image.open(GAME / f"work_sheet_{rid}.png").convert("RGBA")
+            part = sh.crop((0, 32 * 3, 80, 32 * 4))
+            bb = part.getbbox()
+            icon = fit_nn(part.crop(bb) if bb else part, ICON_W, ICON_H)
+        icon.save(UI / f"recipe_{rid}.png")
+    print("recipe icons", ICON_W, ICON_H, len(RECIPE_SHAPES))
+
+
 if __name__ == "__main__":
     what = sys.argv[1:] or ["all"]
     if "work" in what or "all" in what:
@@ -444,3 +673,5 @@ if __name__ == "__main__":
         build_hammer()
     if "anvils" in what or "all" in what:
         build_shop_anvils()
+    if "icons" in what or "all" in what:
+        build_icons()

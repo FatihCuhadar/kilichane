@@ -53,8 +53,9 @@ var _shake_time: float = 0.0
 var _shake_amp: float = 0.0
 var _stage_origin := Vector2(160, 70)
 
-# Hand-drawn pixel hammer: 4 frames (rest, mid-swing, impact, rebound), 68x52 px.
-const HAMMER_FRAME := Vector2i(68, 52)
+# Hand-drawn pixel hammer: 4 frames (rest, mid-swing, impact, rebound), 180x52 px.
+# The handle runs off the right of the 320 view, with a glove at the grip.
+const HAMMER_FRAME := Vector2i(180, 52)
 const HAMMER_POS := Vector2(-17, -50)  # impact frame: head face lands on the blade
 const WORK_SIZE := Vector2i(80, 32)    # one work-piece frame (2x2 px art units)
 const WORK_POS := Vector2(-6, 2)       # centred on the anvil face
@@ -599,11 +600,23 @@ func _finish() -> void:
 		AudioManager.play("confirm")
 	_result_timer = 0.55  # short guard so a mashed Boşluk can't skip the plate
 	_done_btn.disabled = true
+	_refresh_all()  # title is just "tarif • örs" once _running is false
+	# Quench to grey steel in ~0.5 s; a good piece flashes first.
+	var q := String(result.get("quality", ""))
+	if q == Quality.MUKEMMEL:
+		_heat = 1.0
+		_flash.color = Color(0.996, 0.906, 0.380, 0.45)
+	elif q == Quality.IYI:
+		_heat = 0.82
+		_flash.color = Color(0.996, 0.682, 0.204, 0.28)
 	_refresh_meters()
-	# Quench: the finished piece cools through the ramp down to grey steel.
 	var cool := create_tween()
-	cool.tween_interval(0.25)
-	cool.tween_method(_cool_to, _heat, 0.0, 0.7)
+	if q == Quality.MUKEMMEL or q == Quality.IYI:
+		cool.tween_property(_flash, "color:a", 0.0, 0.12)
+		cool.parallel().tween_method(_cool_to, _heat, 0.0, 0.50)
+	else:
+		cool.tween_method(_cool_to, _heat, 0.0, 0.50)
+	cool.tween_callback(_cool_to.bind(0.0))
 	set_meta("result", result)
 
 
@@ -702,7 +715,7 @@ func _publish_js() -> void:
 	var btw := 1 if _between_hits else 0
 	var hits := _hits_needed
 	JavaScriptBridge.eval(
-		"window._kh={m:%.4f,r:%.4f,run:%d,btw:%d,res:%.3f,n:%d,hit:%d,fin:%d,arm:%d,st:%d,hf:%d};"
-		% [_marker, _ready_left, run, btw, _result_timer, hits, _hit_index, 1 if _result_box.visible else 0, 1 if _armed else 0, _stage_idx, _hammer.frame]
+		"window._kh={m:%.4f,r:%.4f,run:%d,btw:%d,res:%.3f,n:%d,hit:%d,fin:%d,arm:%d,st:%d,hf:%d,h:%.3f};"
+		% [_marker, _ready_left, run, btw, _result_timer, hits, _hit_index, 1 if _result_box.visible else 0, 1 if _armed else 0, _stage_idx, _hammer.frame, _heat]
 	)
 
