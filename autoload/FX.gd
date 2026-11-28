@@ -8,6 +8,7 @@ var _hud: CanvasLayer
 
 
 var _js_give_cb: JavaScriptObject
+var _js_broke_cb: JavaScriptObject
 var _js_slow_cb: JavaScriptObject
 var _slow_scale: float = 1.0
 var _js_freeze_cb: JavaScriptObject
@@ -28,9 +29,12 @@ func _ready() -> void:
 		JavaScriptBridge.get_interface("window")._khFreezeCb = _js_freeze_cb
 		_js_give_cb = JavaScriptBridge.create_callback(_on_js_give)
 		JavaScriptBridge.get_interface("window")._khGiveCb = _js_give_cb
+		_js_broke_cb = JavaScriptBridge.create_callback(_on_js_broke)
+		JavaScriptBridge.get_interface("window")._khBrokeCb = _js_broke_cb
 		_js_slow_cb = JavaScriptBridge.create_callback(_on_js_slow)
 		JavaScriptBridge.get_interface("window")._khSlowCb = _js_slow_cb
 		JavaScriptBridge.eval("""
+			window._khBroke = function(){ if (window._khBrokeCb) window._khBrokeCb(); };
 			window._khSlow = function(v){ if (window._khSlowCb) window._khSlowCb(v); };
 			window._khGive = function(n){ if (window._khGiveCb) window._khGiveCb(n); };
 			window._khFrozen = 0;
@@ -39,6 +43,19 @@ func _ready() -> void:
 				if (window._khFreezeCb) window._khFreezeCb(window._khFrozen);
 			};
 		""")
+
+
+## Debug-only: strip gold, ore and stock so the Halil credit rescue can be seen.
+func _on_js_broke(_args: Array) -> void:
+	var gs := get_node_or_null("/root/GameState")
+	if gs == null:
+		return
+	gs.gold = 0
+	for k in gs.materials.keys():
+		gs.materials[k] = 0
+	gs.stock.clear()
+	EventBus.gold_changed.emit(gs.gold)
+	EventBus.inventory_changed.emit()
 
 
 ## Debug-only: slow motion so swing frames can be screenshotted on a slow test box.
