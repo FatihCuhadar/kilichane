@@ -7,7 +7,7 @@ const WalkerScr := preload("res://scenes/actors/Walker.gd")
 
 const FIRE_POS := Vector2(136, 20)
 const ANVIL_POS := Vector2(148, 52)
-const SMITH_ANVIL := Vector2(180, 68)
+const SMITH_ANVIL := Vector2(186, 70)
 const SMITH_COUNTER := Vector2(150, 92)
 const MERCHANT_POS := Vector2(36, 86)
 const DOOR_POS := Vector2(292, 108)
@@ -297,8 +297,10 @@ func _build_hud() -> void:
 	actions.add_child(_btn_upgrade)
 
 	_toast = UITheme.label("", 9, UITheme.GOOD, HORIZONTAL_ALIGNMENT_CENTER)
-	_toast.position = Vector2(20, 30)
-	_toast.size = Vector2(280, 12)
+	_toast.position = Vector2(16, 29)
+	_toast.size = Vector2(288, 22)
+	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_toast.clip_text = true
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_root.add_child(_toast)
 
@@ -513,7 +515,7 @@ func _refresh_anvil_sprite() -> void:
 		path = "res://assets/game/anvil_lv2.png"
 	_anvil_spr.texture = load(path)
 	# Counter the warm world modulate so the silhouette stays punchy.
-	_anvil_spr.modulate = Color(1.22, 1.30, 1.42)
+	_anvil_spr.modulate = Color(1.04, 1.06, 1.10)
 	var scl := 1.25 if GameState.anvil_level >= 2 else 1.0
 	_anvil_spr.scale = Vector2(scl, scl)
 	_anvil_spr.position = ANVIL_POS - Vector2(4, 4) * (scl - 1.0)

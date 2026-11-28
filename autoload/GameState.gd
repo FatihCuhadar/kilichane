@@ -440,7 +440,7 @@ func upgrade_anvil() -> bool:
 	EventBus.anvil_changed.emit(anvil_level)
 	_rebuild_unlocks(true)
 	EventBus.message_sent.emit(
-		"Örs Sv.%d (%s)! Fire azaldı, isabet penceresi genişledi, ısı daha yavaş kaçar." % [
+		"Örs Sv.%d (%s)! Pencere genişledi, ısı yavaş kaçar." % [
 			anvil_level, String(nxt.get("name", "Örs"))
 		],
 		"ok"

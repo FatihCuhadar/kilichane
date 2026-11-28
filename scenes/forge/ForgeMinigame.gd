@@ -15,6 +15,8 @@ var _running: bool = true
 var _between_hits: bool = false
 var _bellows_cd: float = 0.0
 var _result_timer: float = -1.0
+var _js_closed: bool = false
+var _js_acc: float = 0.0
 var _last_note: String = "Isıyı yeşil bölgeye getir, sonra vur."
 var _cfg: Dictionary = {}
 var _hitstop: float = 0.0
@@ -353,6 +355,10 @@ func _update_trail() -> void:
 
 
 func _process(delta: float) -> void:
+	_js_acc += delta
+	if _js_acc >= 0.03:
+		_js_acc = 0.0
+		_publish_js()
 	if _shake_time > 0.0 and _stage:
 		_shake_time -= delta
 		var k := maxf(_shake_time, 0.0)
@@ -532,6 +538,10 @@ func _finish() -> void:
 
 
 func _emit_and_close() -> void:
+	_running = false
+	_js_closed = true
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window._kh=null;")
 	var result: Dictionary = get_meta("result", {})
 	finished.emit(result)
 	queue_free()
@@ -580,7 +590,7 @@ func _refresh_meters() -> void:
 			_glow_add.texture = _blade.texture
 	_blade.modulate = _heat_modulate(_heat)
 	var hc := _heat_color(_heat)
-	var glow_a := clampf((_heat - 0.22) * 1.15, 0.0, 0.9)
+	var glow_a := clampf((_heat - 0.18) * 1.35, 0.0, 1.0)
 	if _glow:
 		_glow.modulate = Color(hc.r, hc.g, hc.b, glow_a * 0.7)
 		_glow.scale = Vector2(1.4 + _heat * 0.9, 0.7 + _heat * 0.5)
@@ -593,3 +603,19 @@ func _refresh_meters() -> void:
 	_layout_heat()
 	_heat_label.text = "%d%%%s" % [int(round(_heat * 100.0)), " • tatlı" if in_sweet else ""]
 	_layout_window()
+
+
+func _publish_js() -> void:
+	if not OS.has_feature("web"):
+		return
+	if _js_closed:
+		JavaScriptBridge.eval("window._kh=null;")
+		return
+	var run := 1 if _running else 0
+	var btw := 1 if _between_hits else 0
+	var hits := int(_cfg.get("hits", 4))
+	JavaScriptBridge.eval(
+		"window._kh={m:%.4f,r:%.4f,run:%d,btw:%d,res:%.3f,n:%d,hit:%d};"
+		% [_marker, _ready_left, run, btw, _result_timer, hits, _hit_index]
+	)
+
