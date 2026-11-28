@@ -68,4 +68,4 @@ Yeni bir asset eklenince bu dosya, `CREDITS.md` ve `assets/licenses/` birlikte g
 
 ## Orijinal Kılıçhane pikselleri
 
-`assets/game/ore_stall.png` (CEVHER tabelası dahil), `hammer.png`, `forge_bg.png` (Pass 11’de yeniden çizildi), `weapon_rack.png`, `title_vignette.png`, `assets/ui/icon_rep.png`, `work_*.png`, `assets/ui/icon_stock.png`, `icon_anvil.png`, `icon_day.png`, `icon_flame.png`, `icon_hammer.png`, `icon_sep.png`, `bubble.png`, `bubble_tail.png`, `recipe_*.png` — bu proje için çizildi, CC0 1.0.
+`assets/game/ore_stall.png` (CEVHER tabelası dahil), `hammer_sheet.png` (4 kareli vuruş, Pass 12), `forge_bg.png` (Pass 11’de yeniden çizildi), `weapon_rack.png`, `title_vignette.png`, `assets/ui/icon_rep.png`, `work_sheet_*.png` (Pass 12: 10 tarif × 4 şekil aşaması × 6 ısı rengi, `tools/compose_pass12.py`), `work_*.png`, `assets/ui/icon_stock.png`, `icon_anvil.png`, `icon_day.png`, `icon_flame.png`, `icon_hammer.png`, `icon_sep.png`, `bubble.png`, `bubble_tail.png`, `recipe_*.png` — bu proje için çizildi, CC0 1.0.

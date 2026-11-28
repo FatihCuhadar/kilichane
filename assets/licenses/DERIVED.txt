@@ -15,3 +15,11 @@ Derived / generated art (Pass 11)
   buttons, original icons) were quantised to Endesga 32 (nearest colour).
 - furnace_fire.png and furnace_top.png are recolors of Kenney Tiny Dungeon
   tiles 019 and 007 (CC0 1.0).
+
+Pass 12 (tools/compose_pass12.py) - all pixels drawn in code, CC0:
+- assets/game/work_sheet_*.png: hand-built work-piece sheets (4 shape stages x 6
+  heat levels, 2x2-pixel art units, Endesga 32 only).
+- assets/game/hammer_sheet.png: 4-frame pixel hammer strike.
+- assets/game/anvil.png, anvil_lv2.png, anvil_lv3.png: the LPC small anvil
+  (CC-BY 3.0, bluecarrot16 - credit unchanged) now on an original stump with a
+  ground shadow.

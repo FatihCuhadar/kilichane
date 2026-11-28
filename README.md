@@ -49,7 +49,7 @@ Web dışa aktarım (tek iş parçacıklı, yerel; yayın yok):
 - Export şablonları 4.7.2.stable, `variant/thread_support=false`
 - Çıktı: `export/web/index.html` (bu klasör git’e girmez)
 
-Sanat üretimi: `python3 tools/compose_pass11.py all` — 16×32 karakterler, LPC örsleri, karo karo dükkân zemini, dövme arka planı ve tüm PNG’lerin Endesga 32’ye kilitlenmesi (`tools/e32.py`). Kaynak sayfalar `assets/third_party/` altında (Godot içe aktarmaz).
+Dövme sanatı (elle çizilmiş kılıç/bıçak/mızrak/nal/kalkan/kazan aşamaları, ısı rampası, çekiç vuruşu, kütüklü dükkân örsü): `python3 tools/compose_pass12.py all`. Sanat üretimi: `python3 tools/compose_pass11.py all` — 16×32 karakterler, LPC örsleri, karo karo dükkân zemini, dövme arka planı ve tüm PNG’lerin Endesga 32’ye kilitlenmesi (`tools/e32.py`). Kaynak sayfalar `assets/third_party/` altında (Godot içe aktarmaz).
 
 İlerideki TikTok LIVE siparişleri için `OrderSource` soyutlaması vardır (`systems/order/`). Dilimde yalnızca `LocalOrderSource` bağlıdır.
 
