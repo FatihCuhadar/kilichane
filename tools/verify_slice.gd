@@ -124,9 +124,9 @@ func _test_gamestate_loop() -> void:
 	_ok("satış oldu", bool(sale.get("ok", false)))
 	_ok("altın arttı", GameState.gold > 40, str(GameState.gold))
 	_ok("kılıç stoktan düştü", not GameState.has_item("short_sword"))
-	# Afford anvil 2: cost 70.
-	GameState.gold = 70
-	_ok("70 altınla yükseltilebilir", GameState.can_upgrade_anvil())
+	# Afford anvil 2: cost 60.
+	GameState.gold = 60
+	_ok("60 altınla yükseltilebilir", GameState.can_upgrade_anvil())
 	_ok("örs Sv.2 olur", GameState.upgrade_anvil() and GameState.anvil_level == 2)
 	var l1 := GameState.anvil_config(1)
 	var l2 := GameState.anvil_config(2)

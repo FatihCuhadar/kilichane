@@ -24,6 +24,8 @@ var _stage: Node2D
 var _blade: Sprite2D
 var _hilt: Sprite2D
 var _glow: Sprite2D
+var _glow_add: Sprite2D
+var _work: Node2D
 var _hammer: Sprite2D
 var _heat_fill: ColorRect
 var _heat_track: Control
@@ -42,10 +44,10 @@ var _flash: ColorRect
 var _fx_host: Node2D
 var _shake_time: float = 0.0
 var _shake_amp: float = 0.0
-var _stage_origin := Vector2(160, 108)
+var _stage_origin := Vector2(160, 70)
 
-const HAMMER_REST := -0.90
-const HAMMER_HIT := 0.55
+const HAMMER_REST := -1.15
+const HAMMER_HIT := 0.70
 
 
 func _ready() -> void:
@@ -88,11 +90,11 @@ func _build() -> void:
 	add_child(_stage)
 
 	var embers := CPUParticles2D.new()
-	embers.position = Vector2(0, 18)
+	embers.position = Vector2(0, 28)
 	embers.amount = 22
 	embers.lifetime = 1.4
 	embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	embers.emission_rect_extents = Vector2(36, 6)
+	embers.emission_rect_extents = Vector2(40, 6)
 	embers.direction = Vector2(0, -1)
 	embers.spread = 40.0
 	embers.gravity = Vector2(0, -12)
@@ -105,39 +107,59 @@ func _build() -> void:
 	_stage.add_child(embers)
 
 	var anvil := Sprite2D.new()
-	var apath := "res://assets/game/anvil.png"
-	if GameState.anvil_level >= 3 and ResourceLoader.exists("res://assets/game/anvil_lv3.png"):
-		apath = "res://assets/game/anvil_lv3.png"
-	elif GameState.anvil_level >= 2 and ResourceLoader.exists("res://assets/game/anvil_lv2.png"):
-		apath = "res://assets/game/anvil_lv2.png"
+	var apath := "res://assets/game/forge_anvil.png"
+	if GameState.anvil_level >= 2 and ResourceLoader.exists("res://assets/game/forge_anvil_lv2.png"):
+		apath = "res://assets/game/forge_anvil_lv2.png"
+	elif not ResourceLoader.exists(apath):
+		apath = "res://assets/game/anvil.png"
 	anvil.texture = load(apath)
 	anvil.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	anvil.centered = true
-	anvil.scale = Vector2(2, 2)
-	anvil.position = Vector2(0, 16)
+	anvil.position = Vector2(0, 18)
 	_stage.add_child(anvil)
 
+	# Soft pool glow under the blade (additive).
 	_glow = Sprite2D.new()
 	if ResourceLoader.exists("res://assets/fx/light_cookie.png"):
 		_glow.texture = load("res://assets/fx/light_cookie.png")
 	_glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_glow.centered = true
-	_glow.position = Vector2(0, 2)
+	_glow.position = Vector2(4, 8)
 	_glow.modulate = Color(1.0, 0.4, 0.1, 0.0)
+	var add_mat := CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_glow.material = add_mat
 	_stage.add_child(_glow)
+
+	# Workpiece: sword at a slight angle, resting on the anvil face/horn.
+	_work = Node2D.new()
+	_work.position = Vector2(-2, 2)
+	_work.rotation = -0.28
+	_stage.add_child(_work)
+
+	_glow_add = Sprite2D.new()
+	_glow_add.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_glow_add.centered = true
+	_glow_add.position = Vector2.ZERO
+	_glow_add.scale = Vector2(1.35, 1.45)
+	var add_mat2 := CanvasItemMaterial.new()
+	add_mat2.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_glow_add.material = add_mat2
+	_glow_add.modulate = Color(1, 0.4, 0.1, 0.0)
+	_work.add_child(_glow_add)
 
 	_blade = Sprite2D.new()
 	_blade.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_blade.centered = true
-	_blade.position = Vector2(-6, 2)
-	_blade.scale = Vector2(1.3, 1.3)
-	_stage.add_child(_blade)
+	_blade.position = Vector2.ZERO
+	_blade.scale = Vector2(1.25, 1.25)
+	_work.add_child(_blade)
 	_hilt = Sprite2D.new()
 	_hilt.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_hilt.centered = true
-	_hilt.position = Vector2(-6, 2)
-	_hilt.scale = Vector2(1.3, 1.3)
-	_stage.add_child(_hilt)
+	_hilt.position = Vector2.ZERO
+	_hilt.scale = Vector2(1.25, 1.25)
+	_work.add_child(_hilt)
 
 	_hammer = Sprite2D.new()
 	if ResourceLoader.exists("res://assets/game/hammer.png"):
@@ -145,14 +167,14 @@ func _build() -> void:
 	_hammer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_hammer.centered = true
 	_hammer.offset = Vector2(0, 14)
-	_hammer.position = Vector2(62, -18)
-	_hammer.scale = Vector2(1.25, 1.25)
+	_hammer.position = Vector2(44, -22)
+	_hammer.scale = Vector2(1.4, 1.4)
 	_hammer.rotation = HAMMER_REST
 	_stage.add_child(_hammer)
 
 	_fx_host = Node2D.new()
 	_fx_host.z_index = 20
-	_fx_host.position = Vector2(10, 0)
+	_fx_host.position = Vector2(8, 4)
 	_stage.add_child(_fx_host)
 
 	var hud := Control.new()
@@ -162,15 +184,15 @@ func _build() -> void:
 	add_child(hud)
 
 	_title = UITheme.label("", 9, UITheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_title.position = Vector2(8, 4)
+	_title.position = Vector2(8, 3)
 	_title.size = Vector2(304, 12)
 	hud.add_child(_title)
 	_hit_label = UITheme.label("", 9, UITheme.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-	_hit_label.position = Vector2(8, 14)
+	_hit_label.position = Vector2(8, 13)
 	_hit_label.size = Vector2(304, 12)
 	hud.add_child(_hit_label)
 
-	# Result plate lives under the title, never over the blade (blade is mid-stage).
+	# Result plate under the title, never over the blade.
 	var rplate := Panel.new()
 	rplate.visible = false
 	rplate.z_index = 30
@@ -190,18 +212,27 @@ func _build() -> void:
 	_result_box.set_meta("plate", rplate)
 
 	_popup = UITheme.label("", 9, UITheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_popup.position = Vector2(110, 48)
+	_popup.position = Vector2(110, 28)
 	_popup.size = Vector2(100, 14)
 	_popup.modulate.a = 0.0
 	hud.add_child(_popup)
 
-	# Pixel bars + action buttons sit in the lower 50px so the anvil stays clear.
+	# Meters + buttons live in a padded pixel panel under the scene.
+	var dock := Panel.new()
+	dock.position = Vector2(0, 116)
+	dock.size = Vector2(320, 64)
+	dock.mouse_filter = Control.MOUSE_FILTER_STOP
+	var ds := StyleBoxFlat.new()
+	ds.bg_color = Color(0.08, 0.05, 0.04, 0.96)
+	ds.border_color = Color(0.45, 0.32, 0.16)
+	ds.border_width_top = 1
+	dock.add_theme_stylebox_override("panel", ds)
+	hud.add_child(dock)
 	var meter := VBoxContainer.new()
-	meter.position = Vector2(16, 128)
-	meter.size = Vector2(288, 50)
-	meter.add_theme_constant_override("separation", 2)
+	meter.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
+	meter.add_theme_constant_override("separation", 3)
 	meter.mouse_filter = Control.MOUSE_FILTER_STOP
-	hud.add_child(meter)
+	dock.add_child(meter)
 
 	var heat_row := HBoxContainer.new()
 	heat_row.add_theme_constant_override("separation", 4)
@@ -257,6 +288,7 @@ func _build() -> void:
 	var b2 := UITheme.button("Vur (Boşluk)", Vector2(100, 16), 9)
 	b2.pressed.connect(_strike)
 	row.add_child(b2)
+
 
 
 func _pixel_track(h: int) -> Control:
@@ -397,41 +429,54 @@ func _strike() -> void:
 	_hit_index += 1
 	var raw_note := String(hit["note"])
 	_last_note = "%s  (%.0f%%)" % [raw_note, float(hit["score"]) * 100.0]
-	_swing_hammer()
+	_between_hits = true
 	_show_judgement(raw_note, float(hit["score"]))
-	if bool(hit["in_window"]):
+	_refresh_all()
+	_swing_and_impact(hit)
+
+
+func _swing_and_impact(hit: Dictionary) -> void:
+	if _hammer != null:
+		_hammer.rotation = HAMMER_REST
+	var slam := 0.15
+	var hold := 0.08 if bool(hit.get("in_sweet", false)) else 0.05
+	var tw := create_tween()
+	tw.tween_property(_hammer, "rotation", HAMMER_HIT, slam).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(_on_impact.bind(hit))
+	tw.tween_interval(hold)
+	tw.tween_property(_hammer, "rotation", HAMMER_REST, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(_on_swing_done)
+
+
+func _on_impact(hit: Dictionary) -> void:
+	if bool(hit.get("in_window", false)):
 		AudioManager.play("hammer1" if _hit_index % 2 == 1 else "hammer2")
-		FX.shake(3.0 if bool(hit["in_sweet"]) else 1.8, 0.12)
-		_shake_amp = 2.4 if bool(hit["in_sweet"]) else 1.4
-		_shake_time = 0.16
+		FX.shake(3.0 if bool(hit.get("in_sweet", false)) else 1.8, 0.12)
+		_shake_amp = 2.6 if bool(hit.get("in_sweet", false)) else 1.6
+		_shake_time = 0.18
 		FX.sparks(Vector2.ZERO, _fx_host)
-		_hitstop = 0.07 if bool(hit["in_sweet"]) else 0.04
-		_flash.color = Color(1, 0.9, 0.5, 0.45 if bool(hit["in_sweet"]) else 0.25)
+		_hitstop = 0.08 if bool(hit.get("in_sweet", false)) else 0.05
+		_flash.color = Color(1, 0.9, 0.5, 0.5 if bool(hit.get("in_sweet", false)) else 0.28)
 		var tw := create_tween()
 		tw.tween_property(_flash, "color:a", 0.0, 0.16)
-		_zoom_punch(1.08 if bool(hit["in_sweet"]) else 1.05)
+		_zoom_punch(1.14 if bool(hit.get("in_sweet", false)) else 1.08)
 	else:
 		AudioManager.play("metal_click")
 		FX.shake(1.0, 0.08)
-		_zoom_punch(1.03)
-	_refresh_all()
+		_zoom_punch(1.04)
+
+
+func _on_swing_done() -> void:
 	if _hit_index >= _hits_needed:
 		_finish()
 	else:
-		_between_hits = true
-		get_tree().create_timer(0.28).timeout.connect(_next_hit)
-
-
-func _swing_hammer() -> void:
-	var tw := create_tween()
-	tw.tween_property(_hammer, "rotation", HAMMER_HIT, 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(_hammer, "rotation", HAMMER_REST, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		get_tree().create_timer(0.08).timeout.connect(_next_hit)
 
 
 func _zoom_punch(amount: float) -> void:
 	var tw := create_tween()
-	tw.tween_property(_stage, "scale", Vector2(amount, amount), 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_stage, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_stage, "scale", Vector2(amount, amount), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_stage, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _show_judgement(note: String, score: float) -> void:
@@ -453,10 +498,10 @@ func _show_judgement(note: String, score: float) -> void:
 		col = UITheme.BAD
 	_popup.text = "%s  %.0f%%" % [label, score * 100.0]
 	_popup.add_theme_color_override("font_color", col)
-	_popup.position = Vector2(110, 48)
+	_popup.position = Vector2(110, 28)
 	_popup.modulate.a = 1.0
 	var tw := create_tween()
-	tw.tween_property(_popup, "position:y", 36.0, 0.45).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(_popup, "position:y", 16.0, 0.45).set_trans(Tween.TRANS_QUAD)
 	tw.parallel().tween_property(_popup, "modulate:a", 0.0, 0.45).set_delay(0.2)
 
 
@@ -499,14 +544,20 @@ func _refresh_all() -> void:
 	_refresh_meters()
 
 
-func _heat_modulate(h: float) -> Color:
+func _heat_color(h: float) -> Color:
 	if h < 0.25:
-		return Color(0.55, 0.56, 0.60).lerp(Color(0.72, 0.22, 0.16), h / 0.25)
+		return Color(0.70, 0.70, 0.74).lerp(Color(0.85, 0.28, 0.16), h / 0.25)
 	if h < 0.50:
-		return Color(0.72, 0.22, 0.16).lerp(Color(1.0, 0.42, 0.10), (h - 0.25) / 0.25)
+		return Color(0.85, 0.28, 0.16).lerp(Color(1.0, 0.48, 0.12), (h - 0.25) / 0.25)
 	if h < 0.80:
-		return Color(1.0, 0.42, 0.10).lerp(Color(1.0, 0.85, 0.32), (h - 0.50) / 0.30)
-	return Color(1.0, 0.85, 0.32).lerp(Color(1.0, 0.98, 0.90), (h - 0.80) / 0.20)
+		return Color(1.0, 0.48, 0.12).lerp(Color(1.0, 0.86, 0.36), (h - 0.50) / 0.30)
+	return Color(1.0, 0.86, 0.36).lerp(Color(1.0, 0.98, 0.90), (h - 0.80) / 0.20)
+
+
+func _heat_modulate(h: float) -> Color:
+	# Keep highlight / fuller / outline readable — don't flatten to a smear.
+	var heat := _heat_color(h)
+	return Color(0.92, 0.92, 0.94).lerp(heat, 0.62)
 
 
 func _load_work() -> void:
@@ -525,10 +576,17 @@ func _load_work() -> void:
 func _refresh_meters() -> void:
 	if _blade.texture == null:
 		_load_work()
+		if _blade.texture and _glow_add:
+			_glow_add.texture = _blade.texture
 	_blade.modulate = _heat_modulate(_heat)
-	var glow_a := clampf((_heat - 0.25) * 1.1, 0.0, 0.85)
-	_glow.modulate = Color(_blade.modulate.r, _blade.modulate.g, _blade.modulate.b, glow_a)
-	_glow.scale = Vector2(1.2 + _heat * 0.8, 0.55 + _heat * 0.5)
+	var hc := _heat_color(_heat)
+	var glow_a := clampf((_heat - 0.22) * 1.15, 0.0, 0.9)
+	if _glow:
+		_glow.modulate = Color(hc.r, hc.g, hc.b, glow_a * 0.7)
+		_glow.scale = Vector2(1.4 + _heat * 0.9, 0.7 + _heat * 0.5)
+	if _glow_add:
+		_glow_add.modulate = Color(hc.r, hc.g, hc.b, glow_a)
+		_glow_add.scale = Vector2(1.30 + _heat * 0.15, 1.40 + _heat * 0.2)
 	var sweet: Array = _cfg.get("heat_sweet", [0.40, 0.85])
 	var in_sweet := _heat >= float(sweet[0]) and _heat <= float(sweet[1])
 	_heat_fill.color = Color(0.95, 0.55, 0.15) if in_sweet else Color(0.50, 0.42, 0.70) if _heat < float(sweet[0]) else Color(0.92, 0.20, 0.14)

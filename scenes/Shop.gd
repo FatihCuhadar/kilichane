@@ -8,10 +8,10 @@ const WalkerScr := preload("res://scenes/actors/Walker.gd")
 const FIRE_POS := Vector2(136, 20)
 const ANVIL_POS := Vector2(148, 52)
 const SMITH_ANVIL := Vector2(180, 68)
-const SMITH_COUNTER := Vector2(150, 96)
+const SMITH_COUNTER := Vector2(150, 92)
 const MERCHANT_POS := Vector2(36, 86)
-const DOOR_POS := Vector2(292, 120)
-const CUST_COUNTER := Vector2(176, 128)
+const DOOR_POS := Vector2(292, 108)
+const CUST_COUNTER := Vector2(176, 104)
 const DISPLAY := [Vector2(258, 40), Vector2(274, 40), Vector2(258, 52), Vector2(274, 52)]
 
 var _source: OrderSource
@@ -196,13 +196,17 @@ func _build_hud() -> void:
 	bar_style.border_width_bottom = 1
 	var top := Panel.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.offset_bottom = 16
+	top.offset_bottom = 28
 	top.add_theme_stylebox_override("panel", bar_style)
 	_hud_root.add_child(top)
+	var top_col := VBoxContainer.new()
+	top_col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 2)
+	top_col.add_theme_constant_override("separation", 0)
+	top.add_child(top_col)
 	var bar := HBoxContainer.new()
-	bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 2)
 	bar.add_theme_constant_override("separation", 2)
-	top.add_child(bar)
+	bar.custom_minimum_size = Vector2(0, 14)
+	top_col.add_child(bar)
 
 	bar.add_child(UITheme.icon("res://assets/ui/icon_gold.png"))
 	_hud_gold = _stat(bar, "")
@@ -224,25 +228,10 @@ func _build_hud() -> void:
 	settings_btn.pressed.connect(_on_settings)
 	bar.add_child(settings_btn)
 
-	# Compact tutorial plate — not full-width, so the wall stays visible at the sides.
-	var tip := Panel.new()
-	var tip_style := StyleBoxFlat.new()
-	tip_style.bg_color = Color(0.08, 0.05, 0.04, 0.94)
-	tip_style.border_color = Color(0.85, 0.62, 0.28)
-	tip_style.set_border_width_all(1)
-	tip_style.content_margin_left = 6
-	tip_style.content_margin_right = 6
-	tip_style.content_margin_top = 2
-	tip_style.content_margin_bottom = 2
-	tip.add_theme_stylebox_override("panel", tip_style)
-	tip.position = Vector2(40, 18)
-	tip.size = Vector2(240, 14)
-	_hud_root.add_child(tip)
 	_tutorial = UITheme.label("", 9, UITheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_tutorial.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_tutorial.autowrap_mode = TextServer.AUTOWRAP_OFF
-	tip.add_child(_tutorial)
-	_tutorial.set_meta("panel", tip)
+	_tutorial.custom_minimum_size = Vector2(0, 12)
+	top_col.add_child(_tutorial)
 
 	# Bottom dock 42px: paged recipe picker + action row, with padding.
 	var bot_style := StyleBoxFlat.new()
@@ -308,7 +297,7 @@ func _build_hud() -> void:
 	actions.add_child(_btn_upgrade)
 
 	_toast = UITheme.label("", 9, UITheme.GOOD, HORIZONTAL_ALIGNMENT_CENTER)
-	_toast.position = Vector2(20, 34)
+	_toast.position = Vector2(20, 30)
 	_toast.size = Vector2(280, 12)
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_root.add_child(_toast)
@@ -362,7 +351,7 @@ func _build_hud() -> void:
 
 	_hud_root.add_child(_hotspot(Rect2(128, 16, 80, 80), "Örste döv", _on_forge))
 	_hud_root.add_child(_hotspot(Rect2(2, 48, 86, 80), "Cevher toptancısı", _on_buy_iron))
-	_hud_root.add_child(_hotspot(Rect2(64, 108, 176, 28), "Tezgâh / teslim", _on_sell))
+	_hud_root.add_child(_hotspot(Rect2(64, 96, 176, 28), "Tezgâh / teslim", _on_sell))
 
 
 func _stat(parent: Control, caption: String) -> Label:
@@ -490,8 +479,9 @@ func _rebuild_recipes() -> void:
 		_recipe_icon.texture = null
 	var ids: Array = GameState.unlocked_ids()
 	var many := ids.size() > 1
-	_btn_recipe_prev.disabled = not many
-	_btn_recipe_next.disabled = not many
+	for b in [_btn_recipe_prev, _btn_recipe_next]:
+		b.disabled = not many
+		b.modulate = Color(1, 1, 1) if many else Color(0.42, 0.40, 0.38)
 
 
 func _refresh_display() -> void:
@@ -522,6 +512,11 @@ func _refresh_anvil_sprite() -> void:
 	elif GameState.anvil_level >= 2 and ResourceLoader.exists("res://assets/game/anvil_lv2.png"):
 		path = "res://assets/game/anvil_lv2.png"
 	_anvil_spr.texture = load(path)
+	# Counter the warm world modulate so the silhouette stays punchy.
+	_anvil_spr.modulate = Color(1.22, 1.30, 1.42)
+	var scl := 1.25 if GameState.anvil_level >= 2 else 1.0
+	_anvil_spr.scale = Vector2(scl, scl)
+	_anvil_spr.position = ANVIL_POS - Vector2(4, 4) * (scl - 1.0)
 	if _anvil_fx == null:
 		_anvil_fx = CPUParticles2D.new()
 		_anvil_fx.position = ANVIL_POS + Vector2(16, 6)
@@ -562,7 +557,7 @@ func _refresh_bubble() -> void:
 	var top: float = _customer.position.y
 	panel.position = Vector2(
 		clampf(cx - panel.size.x * 0.5, 4, 320 - panel.size.x - 4),
-		maxf(top - panel.size.y - 8, 18)
+		maxf(top - panel.size.y - 8, 30)
 	)
 	_bubble_tail.position = Vector2(
 		clampf(cx - 5.0, panel.position.x + 4, panel.position.x + panel.size.x - 15),
@@ -578,16 +573,12 @@ func _on_tutorial(step: int) -> void:
 		3: "3. Tezgâhtaki savaşçıya teslim et.",
 		4: "Kazancını örse yatır — yeni tarifler açılır.",
 	}
-	var tip_panel: Panel = _tutorial.get_meta("panel")
-	if step >= GameState.TUTORIAL_DONE:
+	if step >= GameState.TUTORIAL_DONE or String(texts.get(step, "")) == "":
 		_tutorial.text = ""
-		tip_panel.visible = false
+		_tutorial.visible = false
 	else:
-		tip_panel.visible = true
+		_tutorial.visible = true
 		_tutorial.text = String(texts.get(step, ""))
-		var w := clampf(_tutorial.get_minimum_size().x + 16, 80, 280)
-		tip_panel.size = Vector2(w, 14)
-		tip_panel.position = Vector2((320.0 - w) * 0.5, 18)
 
 
 func _on_message(text: String, kind: String) -> void:
@@ -740,7 +731,7 @@ func _depart_customer() -> void:
 	EventBus.order_changed.emit()
 	_on_state_refresh()
 	_smith.walk_to(SMITH_COUNTER, 0.35)
-	await _customer.walk_to(Vector2(300, 122), 0.55)
+	await _customer.walk_to(DOOR_POS, 0.55)
 	_customer.visible = false
 	AudioManager.play("door_close")
 	_smith.walk_to(SMITH_ANVIL, 0.4)
