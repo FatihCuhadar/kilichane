@@ -471,7 +471,7 @@ def framed(im, w, h):
 TIERS = {
     1: dict(box=LPC_SMALL, ramp=["262b44", "3a4466", "5a6988", "8b9bb4"], top=None, band=None),
     2: dict(box=LPC_BIG, ramp=["181425", "3a4466", "5a6988", "8b9bb4"], top="c0cbdc", band=None),
-    3: dict(box=LPC_BIG, ramp=["181425", "5a6988", "8b9bb4", "c0cbdc"], top="ffffff", band="feae34"),
+    3: dict(box=LPC_BIG, ramp=["181425", "262b44", "3a4466", "5a6988"], top="8b9bb4", band="feae34"),
 }
 
 

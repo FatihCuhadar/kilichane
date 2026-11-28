@@ -668,7 +668,23 @@ func _pack_actions() -> void:
 		elif b == _btn_upgrade:
 			prefer = 50
 		b.custom_minimum_size = Vector2(mini(prefer, w), 16)
+		_set_btn_pad(b, 2 if n >= 7 else 5)
 	call_deferred("_publish_shop_js")
+
+
+func _set_btn_pad(b: Button, pad: int) -> void:
+	# Seven buttons (Sv.3) need tighter side padding to fit the 320px dock.
+	if int(b.get_meta("pad", 5)) == pad:
+		return
+	b.set_meta("pad", pad)
+	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var sb := b.get_theme_stylebox(st)
+		if sb == null:
+			continue
+		var d := sb.duplicate() as StyleBox
+		d.content_margin_left = pad
+		d.content_margin_right = pad
+		b.add_theme_stylebox_override(st, d)
 
 
 func _publish_shop_js() -> void:

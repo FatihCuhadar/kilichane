@@ -630,7 +630,7 @@ func _publish_js() -> void:
 		return
 	var run := 1 if _running else 0
 	var btw := 1 if _between_hits else 0
-	var hits := int(_cfg.get("hits", 4))
+	var hits := _hits_needed
 	JavaScriptBridge.eval(
 		"window._kh={m:%.4f,r:%.4f,run:%d,btw:%d,res:%.3f,n:%d,hit:%d};"
 		% [_marker, _ready_left, run, btw, _result_timer, hits, _hit_index]
