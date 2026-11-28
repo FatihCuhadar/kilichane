@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://tladluvwgwtd"
-path="res://.godot/imported/hammer.png-f8dd49a088cb016aa3f2d30009170b9d.ctex"
+uid="uid://dcdwxcw0tp2o6"
+path="res://.godot/imported/work_sheet_cauldron.png-d39471d29b9d4f03df2dc45af66d0960.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/game/hammer.png"
-dest_files=["res://.godot/imported/hammer.png-f8dd49a088cb016aa3f2d30009170b9d.ctex"]
+source_file="res://assets/game/work_sheet_cauldron.png"
+dest_files=["res://.godot/imported/work_sheet_cauldron.png-d39471d29b9d4f03df2dc45af66d0960.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://duxt181drub7v"
-path="res://.godot/imported/work_yatagan_blade.png-a0e112f74002a2ab117bcbbdb566cd5b.ctex"
+uid="uid://c3u7a0jg732qb"
+path="res://.godot/imported/work_sheet_pala.png-ecd6db26cf642c0a6e7c3f75a8ee90ba.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/game/work_yatagan_blade.png"
-dest_files=["res://.godot/imported/work_yatagan_blade.png-a0e112f74002a2ab117bcbbdb566cd5b.ctex"]
+source_file="res://assets/game/work_sheet_pala.png"
+dest_files=["res://.godot/imported/work_sheet_pala.png-ecd6db26cf642c0a6e7c3f75a8ee90ba.ctex"]
 
 [params]
 

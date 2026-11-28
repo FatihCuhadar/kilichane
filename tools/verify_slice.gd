@@ -13,6 +13,7 @@ func _ready() -> void:
 	_test_orders()
 	_test_gamestate_loop()
 	_test_story()
+	_test_rescue()
 	_test_art()
 	print("---")
 	print("Geçen: %d  Kalan hata: %d" % [_passed, _failed])
@@ -190,6 +191,23 @@ func _test_story() -> void:
 	GameState.delete_save()
 
 
+func _test_rescue() -> void:
+	print("Kilitlenme koruması (veresiye demir)")
+	GameState.reset_run()
+	_ok("başlangıçta kilit yok", not GameState.is_stuck())
+	GameState.gold = 0
+	_ok("altın 0, stok yok, cevher yok = kilit", GameState.is_stuck())
+	_ok("Halil veresiye verir", GameState.rescue_if_stuck())
+	_ok("2 demir geldi", GameState.iron() == 2, str(GameState.iron()))
+	_ok("artık dövülebilir", GameState.can_forge("short_sword") and not GameState.is_stuck())
+	_ok("kilit yokken ikinci kez vermez", not GameState.rescue_if_stuck())
+	GameState.gold = 3
+	GameState.materials["iron"] = 0
+	_ok("3 altın da kilit sayılır", GameState.rescue_if_stuck() and GameState.credit_given == 2)
+	GameState.reset_run()
+	GameState.delete_save()
+
+
 func _test_art() -> void:
 	print("Piksel sanat")
 	for k in ["smith", "merchant", "cust_alparslan", "cust_turgut", "cust_leyla", "cust_baybars", "cust_selcan", "cust_gokhan"]:
@@ -197,6 +215,11 @@ func _test_art() -> void:
 		_ok("%s 16×32" % k, t != null and t.get_width() == 16 and t.get_height() == 32)
 	for a in ["anvil", "anvil_lv2", "anvil_lv3"]:
 		var t2: Texture2D = load("res://assets/game/%s.png" % a)
-		_ok("%s 48×32" % a, t2 != null and t2.get_size() == Vector2(48, 32))
+		_ok("%s 48×40 (örs+kütük)" % a, t2 != null and t2.get_size() == Vector2(48, 40))
+	for rid in ["short_sword", "pala", "yatagan", "iron_knife", "copper_dagger", "spear", "expedition_spear", "horseshoe", "shield", "cauldron"]:
+		var ws: Texture2D = load("res://assets/game/work_sheet_%s.png" % rid)
+		_ok("iş parçası sayfası %s (6 ısı × 4 aşama)" % rid, ws != null and ws.get_size() == Vector2(480, 128))
+	var hs: Texture2D = load("res://assets/game/hammer_sheet.png")
+	_ok("çekiç 4 kare 68×52", hs != null and hs.get_size() == Vector2(272, 52))
 	var bg: Texture2D = load("res://assets/game/shop_bg.png")
 	_ok("dükkân zemini 320×180", bg != null and bg.get_size() == Vector2(320, 180))

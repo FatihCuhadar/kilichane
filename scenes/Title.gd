@@ -46,7 +46,7 @@ func _build_backdrop() -> void:
 	var anvil := Sprite2D.new()
 	anvil.texture = load("res://assets/game/anvil.png")
 	anvil.centered = false
-	anvil.position = Vector2(138, 52)
+	anvil.position = Vector2(138, 47)
 	anvil.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	world.add_child(anvil)
 	if ResourceLoader.exists("res://assets/fx/light_cookie.png"):

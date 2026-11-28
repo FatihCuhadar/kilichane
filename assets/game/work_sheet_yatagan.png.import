@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c1uyoemudwpkl"
-path="res://.godot/imported/work_cauldron_hilt.png-c374cbe16848502158300dbde6d06493.ctex"
+uid="uid://b6l7fweadr21n"
+path="res://.godot/imported/work_sheet_yatagan.png-3db780d5c004491111b2fdca1fedf872.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/game/work_cauldron_hilt.png"
-dest_files=["res://.godot/imported/work_cauldron_hilt.png-c374cbe16848502158300dbde6d06493.ctex"]
+source_file="res://assets/game/work_sheet_yatagan.png"
+dest_files=["res://.godot/imported/work_sheet_yatagan.png-3db780d5c004491111b2fdca1fedf872.ctex"]
 
 [params]
 

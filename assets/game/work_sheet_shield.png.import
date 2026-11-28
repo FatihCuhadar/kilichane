@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cei03mhlmtu0"
-path="res://.godot/imported/work_pala_blade.png-ad57b8ca2e3f5c2d19226d0d908f0fb1.ctex"
+uid="uid://33gxua5oxbyt"
+path="res://.godot/imported/work_sheet_shield.png-6a7e78e645d116248a018d098d727937.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/game/work_pala_blade.png"
-dest_files=["res://.godot/imported/work_pala_blade.png-ad57b8ca2e3f5c2d19226d0d908f0fb1.ctex"]
+source_file="res://assets/game/work_sheet_shield.png"
+dest_files=["res://.godot/imported/work_sheet_shield.png-6a7e78e645d116248a018d098d727937.ctex"]
 
 [params]
 

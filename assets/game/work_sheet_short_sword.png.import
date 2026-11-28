@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0a1dfctp70d5"
-path="res://.godot/imported/work_iron_knife_hilt.png-d4001b4fe8699430a829e9eaece6df19.ctex"
+uid="uid://c4d1yuussvdb5"
+path="res://.godot/imported/work_sheet_short_sword.png-ce338484da4b6a2822e435e26cf514ae.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/game/work_iron_knife_hilt.png"
-dest_files=["res://.godot/imported/work_iron_knife_hilt.png-d4001b4fe8699430a829e9eaece6df19.ctex"]
+source_file="res://assets/game/work_sheet_short_sword.png"
+dest_files=["res://.godot/imported/work_sheet_short_sword.png-ce338484da4b6a2822e435e26cf514ae.ctex"]
 
 [params]
 

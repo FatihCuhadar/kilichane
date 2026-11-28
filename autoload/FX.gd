@@ -8,6 +8,8 @@ var _hud: CanvasLayer
 
 
 var _js_give_cb: JavaScriptObject
+var _js_slow_cb: JavaScriptObject
+var _slow_scale: float = 1.0
 var _js_freeze_cb: JavaScriptObject
 
 
@@ -26,7 +28,10 @@ func _ready() -> void:
 		JavaScriptBridge.get_interface("window")._khFreezeCb = _js_freeze_cb
 		_js_give_cb = JavaScriptBridge.create_callback(_on_js_give)
 		JavaScriptBridge.get_interface("window")._khGiveCb = _js_give_cb
+		_js_slow_cb = JavaScriptBridge.create_callback(_on_js_slow)
+		JavaScriptBridge.get_interface("window")._khSlowCb = _js_slow_cb
 		JavaScriptBridge.eval("""
+			window._khSlow = function(v){ if (window._khSlowCb) window._khSlowCb(v); };
 			window._khGive = function(n){ if (window._khGiveCb) window._khGiveCb(n); };
 			window._khFrozen = 0;
 			window._khSetFrozen = function(v){
@@ -34,6 +39,12 @@ func _ready() -> void:
 				if (window._khFreezeCb) window._khFreezeCb(window._khFrozen);
 			};
 		""")
+
+
+## Debug-only: slow motion so swing frames can be screenshotted on a slow test box.
+func _on_js_slow(args: Array) -> void:
+	_slow_scale = clampf(float(args[0]) if args.size() > 0 else 1.0, 0.05, 1.0)
+	Engine.time_scale = _slow_scale
 
 
 ## Debug-only (web debug export): add gold so tests can reach Sv.3 quickly.
@@ -58,7 +69,7 @@ func _on_js_freeze(args: Array) -> void:
 	var v := 0
 	if args.size() > 0:
 		v = int(args[0])
-	Engine.time_scale = 0.0 if v == 1 else 1.0
+	Engine.time_scale = 0.0 if v == 1 else _slow_scale
 
 
 func _process(delta: float) -> void:

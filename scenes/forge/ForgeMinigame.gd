@@ -24,11 +24,17 @@ var _ready_left: float = 0.40
 
 var _stage: Node2D
 var _blade: Sprite2D
-var _hilt: Sprite2D
 var _glow: Sprite2D
-var _glow_add: Sprite2D
 var _work: Node2D
 var _hammer: Sprite2D
+var _badge: Panel
+var _badge_label: Label
+var _stage_idx: int = 0
+var _armed: bool = false
+var _dock_play: Array = []
+var _done_box: VBoxContainer
+var _done_recap: Label
+var _done_btn: Button
 var _heat_fill: ColorRect
 var _heat_track: Control
 var _window_rect: ColorRect
@@ -40,8 +46,6 @@ var _title: Label
 var _hit_label: Label
 var _heat_label: Label
 var _note: Label
-var _popup: Label
-var _popup_tween: Tween
 var _result_box: Label
 var _flash: ColorRect
 var _fx_host: Node2D
@@ -49,8 +53,13 @@ var _shake_time: float = 0.0
 var _shake_amp: float = 0.0
 var _stage_origin := Vector2(160, 70)
 
-const HAMMER_REST := -1.15
-const HAMMER_HIT := 0.70
+# Hand-drawn pixel hammer: 4 frames (rest, mid-swing, impact, rebound), 68x52 px.
+const HAMMER_FRAME := Vector2i(68, 52)
+const HAMMER_POS := Vector2(-17, -50)  # impact frame: head face lands on the blade
+const WORK_SIZE := Vector2i(80, 32)    # one work-piece frame (2x2 px art units)
+const WORK_POS := Vector2(-6, 2)       # centred on the anvil face
+const HEAT_LEVELS := 6
+const DARK_OUTLINE := Color("181425")
 
 
 func _ready() -> void:
@@ -129,68 +138,60 @@ func _build() -> void:
 		_glow.texture = load("res://assets/fx/light_cookie.png")
 	_glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_glow.centered = true
-	_glow.position = Vector2(4, 8)
+	_glow.position = Vector2(-6, 2)
 	_glow.modulate = Color(1.0, 0.4, 0.1, 0.0)
 	var add_mat := CanvasItemMaterial.new()
 	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_glow.material = add_mat
 	_stage.add_child(_glow)
 
-	# Workpiece lies flat on the anvil face — no rotation, 1:1 pixels.
+	# Work-piece: a hand-drawn sheet (4 shape stages x 6 heat levels), 1:1 pixels,
+	# lying on the anvil face with its own contact shadow.
 	_work = Node2D.new()
-	_work.position = Vector2(-4, -4)
+	_work.position = WORK_POS
 	_stage.add_child(_work)
-
-	_glow_add = Sprite2D.new()
-	_glow_add.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_glow_add.centered = true
-	_glow_add.position = Vector2.ZERO
-	var add_mat2 := CanvasItemMaterial.new()
-	add_mat2.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	_glow_add.material = add_mat2
-	_glow_add.modulate = Color(1, 0.4, 0.1, 0.0)
-	_work.add_child(_glow_add)
-
 	_blade = Sprite2D.new()
 	_blade.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_blade.centered = true
-	_blade.position = Vector2.ZERO
+	_blade.hframes = HEAT_LEVELS
+	_blade.vframes = 4
 	_work.add_child(_blade)
-	_hilt = Sprite2D.new()
-	_hilt.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_hilt.centered = true
-	_hilt.position = Vector2.ZERO
-	_work.add_child(_hilt)
 
 	_hammer = Sprite2D.new()
-	if ResourceLoader.exists("res://assets/game/hammer.png"):
-		_hammer.texture = load("res://assets/game/hammer.png")
+	_hammer.texture = load("res://assets/game/hammer_sheet.png")
 	_hammer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_hammer.centered = true
-	_hammer.offset = Vector2(0, 14)
-	_hammer.position = Vector2(50, -30)
-	_hammer.scale = Vector2(2, 2)
-	_hammer.rotation = HAMMER_REST
+	_hammer.centered = false
+	_hammer.hframes = 4
+	_hammer.position = HAMMER_POS
+	_hammer.frame = 0
 	_stage.add_child(_hammer)
 
 	_fx_host = Node2D.new()
 	_fx_host.z_index = 20
-	_fx_host.position = Vector2(8, 4)
+	_fx_host.position = Vector2(4, -4)
 	_stage.add_child(_fx_host)
-
-	# Judgement rises from the hit point, never over the title / hit counter.
-	_popup = UITheme.label("", 9, UITheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_popup.position = Vector2(-40, -32)
-	_popup.size = Vector2(72, 12)
-	_popup.z_index = 25
-	_popup.modulate.a = 0.0
-	_stage.add_child(_popup)
 
 	var hud := Control.new()
 	hud.theme = UITheme.theme
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UITheme.full_rect(hud)
 	add_child(hud)
+
+	# Judgement badge: opaque, outlined, in its own spot above the blade's left half
+	# (clear of sparks and of the hammer's swing).
+	_badge = Panel.new()
+	_badge.visible = false
+	_badge.position = Vector2(70, 34)
+	_badge.size = Vector2(78, 15)
+	_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_badge.z_index = 35
+	hud.add_child(_badge)
+	_badge_label = UITheme.label("", 9, UITheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_badge_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_badge_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_badge_label.add_theme_color_override("font_outline_color", DARK_OUTLINE)
+	_badge_label.add_theme_constant_override("outline_size", 2)
+	_badge.add_child(_badge_label)
 
 	_title = UITheme.label("", 9, UITheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	_title.position = Vector2(8, 3)
@@ -238,9 +239,11 @@ func _build() -> void:
 	meter.mouse_filter = Control.MOUSE_FILTER_STOP
 	dock.add_child(meter)
 
+	meter.alignment = BoxContainer.ALIGNMENT_CENTER
 	var heat_row := HBoxContainer.new()
 	heat_row.add_theme_constant_override("separation", 4)
 	meter.add_child(heat_row)
+	_dock_play.append(heat_row)
 	heat_row.add_child(UITheme.icon("res://assets/ui/icon_flame.png"))
 	_heat_track = _pixel_track(10)
 	heat_row.add_child(_heat_track)
@@ -259,6 +262,7 @@ func _build() -> void:
 	var rhythm_row := HBoxContainer.new()
 	rhythm_row.add_theme_constant_override("separation", 4)
 	meter.add_child(rhythm_row)
+	_dock_play.append(rhythm_row)
 	rhythm_row.add_child(UITheme.icon("res://assets/ui/icon_hammer.png"))
 	_track = _pixel_track(12)
 	rhythm_row.add_child(_track)
@@ -281,17 +285,36 @@ func _build() -> void:
 	_note = UITheme.label("", 9, UITheme.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 	_note.custom_minimum_size = Vector2(0, 10)
 	meter.add_child(_note)
+	_dock_play.append(_note)
 
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 8)
 	meter.add_child(row)
+	_dock_play.append(row)
 	var b1 := UITheme.button("Körük (F)", Vector2(90, 16), 9)
 	b1.pressed.connect(_pump)
 	row.add_child(b1)
 	var b2 := UITheme.button("Vur (Boşluk)", Vector2(100, 16), 9)
 	b2.pressed.connect(_strike)
 	row.add_child(b2)
+
+	# Result mode: a recap line and one clear action.
+	_done_box = VBoxContainer.new()
+	_done_box.visible = false
+	_done_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_done_box.add_theme_constant_override("separation", 6)
+	_done_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	meter.add_child(_done_box)
+	_done_recap = UITheme.label("", 9, UITheme.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	_done_box.add_child(_done_recap)
+	var done_row := HBoxContainer.new()
+	done_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_done_box.add_child(done_row)
+	_done_btn = UITheme.button("Devam (Boşluk)", Vector2(120, 18), 9)
+	_done_btn.disabled = true
+	_done_btn.pressed.connect(_on_done_pressed)
+	done_row.add_child(_done_btn)
 
 
 
@@ -376,7 +399,8 @@ func _process(delta: float) -> void:
 	if _result_timer >= 0.0:
 		_result_timer -= delta
 		if _result_timer <= 0.0:
-			_emit_and_close()
+			_result_timer = -1.0
+			_arm_done()
 		return
 	if not _running or _between_hits:
 		return
@@ -402,6 +426,12 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _armed:
+		if event is InputEventKey and event.pressed and not event.echo \
+				and (event.is_action_pressed("ui_accept") or event.is_action_pressed("strike")):
+			_on_done_pressed()
+			get_viewport().set_input_as_handled()
+		return
 	if not _running:
 		return
 	# Mouse clicks are handled by the Körük/Vur buttons. Treating
@@ -444,19 +474,29 @@ func _strike() -> void:
 
 
 func _swing_and_impact(hit: Dictionary) -> void:
-	if _hammer != null:
-		_hammer.rotation = HAMMER_REST
-	var slam := 0.15
-	var hold := 0.08 if bool(hit.get("in_sweet", false)) else 0.05
+	# Hand-drawn 4-frame strike: rest -> mid-swing -> impact -> rebound -> rest.
+	_hammer.frame = 0
+	var hold := 0.07 if bool(hit.get("in_sweet", false)) else 0.04
 	var tw := create_tween()
-	tw.tween_property(_hammer, "rotation", HAMMER_HIT, slam).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(_set_hammer.bind(1))
+	tw.tween_interval(0.06)
+	tw.tween_callback(_set_hammer.bind(2))
 	tw.tween_callback(_on_impact.bind(hit))
-	tw.tween_interval(hold)
-	tw.tween_property(_hammer, "rotation", HAMMER_REST, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(hold + 0.05)
+	tw.tween_callback(_set_hammer.bind(3))
+	tw.tween_interval(0.08)
+	tw.tween_callback(_set_hammer.bind(0))
 	tw.tween_callback(_on_swing_done)
 
 
+func _set_hammer(f: int) -> void:
+	if _hammer != null:
+		_hammer.frame = f
+
+
 func _on_impact(hit: Dictionary) -> void:
+	_stage_idx = _stage_for(_hit_index)
+	_refresh_meters()
 	if bool(hit.get("in_window", false)):
 		AudioManager.play("hammer1" if _hit_index % 2 == 1 else "hammer2")
 		FX.shake(3.0 if bool(hit.get("in_sweet", false)) else 1.8, 0.12)
@@ -492,31 +532,33 @@ func _zoom_punch(amount: float) -> void:
 func _show_judgement(note: String, score: float) -> void:
 	var label := note
 	var col := UITheme.CREAM
+	var edge := UITheme.PANEL_EDGE
 	if note == "Tam isabet":
 		label = "Mükemmel"
 		col = UITheme.GOLD
+		edge = UITheme.GOLD
 	elif note == "İsabet":
 		label = "İyi"
 		col = UITheme.GOOD
+		edge = UITheme.GOOD
 	elif note == "Erken":
 		col = Color("e4a672")
 	elif note == "Geç":
 		col = Color("f77622")
 	elif note == "Soğuk":
 		col = Color("0099db")
+		edge = col
 	elif note == "Fazla kızgın":
 		col = UITheme.BAD
-	_popup.text = "%s  %.0f%%" % [label, score * 100.0]
-	_popup.add_theme_color_override("font_color", col)
-	# Start just above the blade / anvil face and rise.
-	# Rise just above the blade / hit point — stay clear of "Vuruş n/n".
-	_popup.position = Vector2(-40, -32)
-	_popup.modulate.a = 1.0
-	if _popup_tween:
-		_popup_tween.kill()
-	_popup_tween = create_tween()
-	_popup_tween.tween_property(_popup, "position:y", -42.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_popup_tween.parallel().tween_property(_popup, "modulate:a", 0.0, 0.55).set_delay(0.22)
+		edge = UITheme.BAD
+	_badge_label.text = "%s  %.0f%%" % [label, score * 100.0]
+	_badge_label.add_theme_color_override("font_color", col)
+	var st := StyleBoxFlat.new()
+	st.bg_color = UITheme.PANEL  # fully opaque
+	st.border_color = edge
+	st.set_border_width_all(1)
+	_badge.add_theme_stylebox_override("panel", st)
+	_badge.visible = true
 
 
 func _next_hit() -> void:
@@ -530,19 +572,23 @@ func _next_hit() -> void:
 
 func _finish() -> void:
 	_running = false
+	_stage_idx = 3
 	var result := GameState.finish_forge(recipe_id, _scores)
 	_result_box.visible = true
 	(_result_box.get_meta("plate") as CanvasItem).visible = true
-	# Don't let the last judgement or hit counter sit on the plate.
+	# The plate is the only message now: no hit counter, no note, no badge,
+	# and the rhythm / heat meters + Körük / Vur give way to a clear "Devam".
 	_hit_label.visible = false
 	_last_note = ""
-	_note.text = ""  # keep the row (no layout jump), just empty
-	_popup.visible = false
-	_popup.modulate.a = 0.0
-	if _hammer != null:
-		_hammer.visible = false  # keep the rested hammer off the result plate
-	if _popup_tween:
-		_popup_tween.kill()
+	_badge.visible = false
+	_hammer.visible = false
+	for n in _dock_play:
+		(n as CanvasItem).visible = false
+	var parts: Array = []
+	for sc in _scores:
+		parts.append("%d%%" % int(round(float(sc) * 100.0)))
+	_done_recap.text = "Vuruşlar:  " + "   ".join(parts)
+	_done_box.visible = true
 	if bool(result.get("wasted", false)):
 		_result_box.add_theme_color_override("font_color", UITheme.BAD)
 		_result_box.text = "Fire!  (%s)" % Quality.label(String(result.get("quality", "")))
@@ -551,12 +597,34 @@ func _finish() -> void:
 		_result_box.add_theme_color_override("font_color", UITheme.GOOD)
 		_result_box.text = "Tamam: %s  —  %s" % [GameState.recipe_name(recipe_id), Quality.label(String(result.get("quality", "")))]
 		AudioManager.play("confirm")
-	_result_timer = 1.35
+	_result_timer = 0.55  # short guard so a mashed Boşluk can't skip the plate
+	_done_btn.disabled = true
+	_refresh_meters()
+	# Quench: the finished piece cools through the ramp down to grey steel.
+	var cool := create_tween()
+	cool.tween_interval(0.25)
+	cool.tween_method(_cool_to, _heat, 0.0, 0.7)
 	set_meta("result", result)
+
+
+func _cool_to(v: float) -> void:
+	_heat = v
+	_refresh_meters()
+
+
+func _arm_done() -> void:
+	_armed = true
+	_done_btn.disabled = false
+
+
+func _on_done_pressed() -> void:
+	if _armed:
+		_emit_and_close()
 
 
 func _emit_and_close() -> void:
 	_running = false
+	_armed = false
 	_js_closed = true
 	if FX.web_hooks_enabled():
 		JavaScriptBridge.eval("window._kh=null;")
@@ -566,54 +634,56 @@ func _emit_and_close() -> void:
 
 
 func _refresh_all() -> void:
+	# One header line: the hammer's swing area stays clear of a second text row.
 	_title.text = "%s  •  %s" % [GameState.recipe_name(recipe_id), String(_cfg.get("name", "Örs"))]
-	_hit_label.text = "Vuruş %d / %d" % [mini(_hit_index + 1, _hits_needed) if _running else _hits_needed, _hits_needed]
+	if _running:
+		_title.text += "  •  Vuruş %d / %d" % [mini(_hit_index + 1, _hits_needed), _hits_needed]
+	_hit_label.text = ""
+	_hit_label.visible = false
 	_note.text = _last_note
 	_refresh_meters()
 
 
-func _heat_color(h: float) -> Color:
-	if h < 0.25:
-		return Color(0.70, 0.70, 0.74).lerp(Color(0.85, 0.28, 0.16), h / 0.25)
+func _heat_level(h: float) -> int:
+	if h < 0.10:
+		return 0
+	if h < 0.22:
+		return 1
+	if h < 0.36:
+		return 2
 	if h < 0.50:
-		return Color(0.85, 0.28, 0.16).lerp(Color(1.0, 0.48, 0.12), (h - 0.25) / 0.25)
-	if h < 0.80:
-		return Color(1.0, 0.48, 0.12).lerp(Color(1.0, 0.86, 0.36), (h - 0.50) / 0.30)
-	return Color(1.0, 0.86, 0.36).lerp(Color(1.0, 0.98, 0.90), (h - 0.80) / 0.20)
+		return 3
+	if h < 0.70:
+		return 4
+	return 5
 
 
-func _heat_modulate(h: float) -> Color:
-	# Keep highlight / fuller / outline readable — don't flatten to a smear.
-	var heat := _heat_color(h)
-	return Color(0.92, 0.92, 0.94).lerp(heat, 0.62)
+func _stage_for(hits_done: int) -> int:
+	# raw bar -> rough blade -> blade + guard -> finished piece (on the last hit).
+	if hits_done <= 0:
+		return 0
+	if hits_done >= _hits_needed:
+		return 3
+	return mini(2, 1 + int(float(hits_done - 1) * 2.0 / float(maxi(_hits_needed - 2, 1))))
 
 
 func _load_work() -> void:
-	var blade_path := "res://assets/game/work_%s_blade.png" % recipe_id
-	var hilt_path := "res://assets/game/work_%s_hilt.png" % recipe_id
-	if not ResourceLoader.exists(blade_path):
-		blade_path = "res://assets/game/work_short_sword_blade.png"
-	if not ResourceLoader.exists(hilt_path):
-		hilt_path = "res://assets/game/work_short_sword_hilt.png"
-	if ResourceLoader.exists(blade_path):
-		_blade.texture = load(blade_path)
-	if ResourceLoader.exists(hilt_path):
-		_hilt.texture = load(hilt_path)
+	var path := "res://assets/game/work_sheet_%s.png" % recipe_id
+	if not ResourceLoader.exists(path):
+		path = "res://assets/game/work_sheet_short_sword.png"
+	_blade.texture = load(path)
 
 
 func _refresh_meters() -> void:
 	if _blade.texture == null:
 		_load_work()
-		if _blade.texture and _glow_add:
-			_glow_add.texture = _blade.texture
-	_blade.modulate = _heat_modulate(_heat)
-	var hc := _heat_color(_heat)
-	var glow_a := clampf((_heat - 0.18) * 1.35, 0.0, 1.0)
+	var lvl := _heat_level(_heat)
+	_blade.frame = _stage_idx * HEAT_LEVELS + lvl
+	var glow_a := clampf((_heat - 0.30) * 1.2, 0.0, 1.0)
 	if _glow:
-		_glow.modulate = Color(hc.r, hc.g, hc.b, glow_a * 0.28)
-		_glow.scale = Vector2(1.4 + _heat * 0.9, 0.7 + _heat * 0.5)
-	if _glow_add:
-		_glow_add.modulate = Color(hc.r, hc.g, hc.b, glow_a)
+		var gc := Color("f77622")
+		_glow.modulate = Color(gc.r, gc.g, gc.b, glow_a * 0.16)
+		_glow.scale = Vector2(1.2 + _heat * 0.8, 0.6 + _heat * 0.4)
 	var sweet: Array = _cfg.get("heat_sweet", [0.40, 0.85])
 	var in_sweet := _heat >= float(sweet[0]) and _heat <= float(sweet[1])
 	_heat_fill.color = Color("f77622") if in_sweet else Color("5a6988") if _heat < float(sweet[0]) else Color("e43b44")
@@ -632,7 +702,7 @@ func _publish_js() -> void:
 	var btw := 1 if _between_hits else 0
 	var hits := _hits_needed
 	JavaScriptBridge.eval(
-		"window._kh={m:%.4f,r:%.4f,run:%d,btw:%d,res:%.3f,n:%d,hit:%d};"
-		% [_marker, _ready_left, run, btw, _result_timer, hits, _hit_index]
+		"window._kh={m:%.4f,r:%.4f,run:%d,btw:%d,res:%.3f,n:%d,hit:%d,fin:%d,arm:%d,st:%d,hf:%d};"
+		% [_marker, _ready_left, run, btw, _result_timer, hits, _hit_index, 1 if _result_box.visible else 0, 1 if _armed else 0, _stage_idx, _hammer.frame]
 	)
 

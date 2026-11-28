@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://miavv1onhdq3"
-path="res://.godot/imported/work_iron_knife_blade.png-8cce9ee5ee0940c47a4b31f2a1f6d46c.ctex"
+uid="uid://df4tg8bjyaifs"
+path="res://.godot/imported/work_sheet_copper_dagger.png-cac47a9259cff0023407638be61efcbc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/game/work_iron_knife_blade.png"
-dest_files=["res://.godot/imported/work_iron_knife_blade.png-8cce9ee5ee0940c47a4b31f2a1f6d46c.ctex"]
+source_file="res://assets/game/work_sheet_copper_dagger.png"
+dest_files=["res://.godot/imported/work_sheet_copper_dagger.png-cac47a9259cff0023407638be61efcbc.ctex"]
 
 [params]
 

@@ -1,5 +1,6 @@
 extends Panel
-## Single-slot toast queue: one pixel panel under the HUD, one message at a time.
+## Single-slot toast queue: one message at a time in a slim strip that replaces the
+## goal line (y 13–25), so a toast never covers the hearth, anvil or customers.
 
 var _queue: Array[Dictionary] = []
 var _busy: bool = false
@@ -8,23 +9,26 @@ var _tween: Tween
 
 const SHOW_SECS := 2.05
 const FADE_SECS := 0.28
+const STRIP_Y := 13.0
+const STRIP_H := 13.0
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 25
-	position = Vector2(36, 30)
-	size = Vector2(248, 22)
+	position = Vector2(0, STRIP_Y)
+	size = Vector2(320, STRIP_H)
 	visible = false
 	clip_contents = true
 	var st := StyleBoxFlat.new()
 	st.bg_color = UITheme.PANEL
-	st.border_color = UITheme.PANEL_EDGE
-	st.set_border_width_all(1)
-	st.content_margin_left = 6
-	st.content_margin_right = 6
-	st.content_margin_top = 2
-	st.content_margin_bottom = 2
+	st.border_color = UITheme.PANEL_EDGE_DIM
+	st.border_width_top = 1
+	st.border_width_bottom = 1
+	st.content_margin_left = 4
+	st.content_margin_right = 4
+	st.content_margin_top = 0
+	st.content_margin_bottom = 0
 	add_theme_stylebox_override("panel", st)
 	_label = UITheme.label("", 9, UITheme.GOOD, HORIZONTAL_ALIGNMENT_CENTER)
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -76,21 +80,15 @@ func _show_next() -> void:
 
 
 func _fit_panel() -> void:
-	var font := _label.get_theme_font("font")
-	var fs := _label.get_theme_font_size("font_size")
-	if font == null:
-		font = ThemeDB.fallback_font
-		fs = 9
-	var max_w := 248.0
-	var inner := max_w - 16.0
-	var one := font.get_string_size(_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-	var wrap := one.x + 16.0 > max_w
-	var w := max_w if wrap else clampf(one.x + 16.0, 80.0, max_w)
-	var h := 28.0 if wrap else 18.0
-	size = Vector2(w, h)
-	position = Vector2((320.0 - w) * 0.5, 30.0)
-	clip_contents = true
+	# Full-width strip, one line; long messages shrink a pixel rather than wrap.
+	size = Vector2(320, STRIP_H)
+	position = Vector2(0, STRIP_Y)
+	_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_label.clip_text = true
-	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label.size = Vector2(w - 12, h - 4)
-	_label.position = Vector2(6, 2)
+	_label.position = Vector2(4, 0)
+	_label.size = Vector2(312, STRIP_H)
+	var font := _label.get_theme_font("font")
+	var fs := 9
+	if font != null and font.get_string_size(_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 310.0:
+		fs = 8
+	_label.add_theme_font_size_override("font_size", fs)

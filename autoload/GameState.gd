@@ -38,6 +38,7 @@ var visits: Dictionary = {}
 var showcase: Array = []
 ## Last finished pieces (newest last) — they fill the weapon rack.
 var forged_log: Array = []
+var credit_given: int = 0
 
 
 func _ready() -> void:
@@ -82,6 +83,7 @@ func reset_run() -> void:
 	visits.clear()
 	showcase.clear()
 	forged_log.clear()
+	credit_given = 0
 	_rebuild_unlocks(false)
 	EventBus.gold_changed.emit(gold)
 	EventBus.inventory_changed.emit()
@@ -330,6 +332,29 @@ func can_afford_recipe(recipe_id: String) -> bool:
 		else:
 			cost += missing * material_price(String(k))
 	return cost <= gold
+
+
+## True when nothing can be sold or forged and the gold can't buy the starter piece.
+func is_stuck() -> bool:
+	if stock_count() > 0:
+		return false
+	for id in unlocked_ids():
+		if can_forge(String(id)):
+			return false
+	return not can_afford_recipe("short_sword")
+
+
+## Halil sells 2 iron on credit when the player is stuck (no gold, no ore, no stock).
+func rescue_if_stuck() -> bool:
+	if not is_stuck():
+		return false
+	var need: Dictionary = recipe("short_sword").get("inputs", {"iron": 2})
+	for k in need.keys():
+		materials[k] = int(materials.get(k, 0)) + int(need[k])
+	credit_given += 1
+	EventBus.inventory_changed.emit()
+	save_game()
+	return true
 
 
 func can_forge(recipe_id: String) -> bool:
@@ -623,6 +648,7 @@ func save_game() -> void:
 		"visits": visits.duplicate(true),
 		"showcase": showcase.duplicate(),
 		"forged_log": forged_log.duplicate(),
+		"credit_given": credit_given,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
@@ -695,6 +721,7 @@ func load_game() -> bool:
 	if typeof(fl) == TYPE_ARRAY:
 		for id in fl:
 			forged_log.append(String(id))
+	credit_given = int(data.get("credit_given", 0))
 	_rebuild_unlocks(false)
 	EventBus.gold_changed.emit(gold)
 	EventBus.inventory_changed.emit()

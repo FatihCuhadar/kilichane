@@ -7,7 +7,7 @@ const CARD_SCRIPT := preload("res://scenes/ui/ChapterCard.gd")
 const WalkerScr := preload("res://scenes/actors/Walker.gd")
 
 const FIRE_POS := Vector2(136, 20)
-const ANVIL_POS := Vector2(138, 52)  # 48×32 frame, feet on y=83
+const ANVIL_POS := Vector2(138, 47)  # 48×40 frame (anvil + stump + ground shadow), base on y=87
 const SMITH_ANVIL := Vector2(190, 74)
 const SMITH_COUNTER := Vector2(150, 92)
 const MERCHANT_POS := Vector2(36, 90)  # behind the stall counter
@@ -464,11 +464,20 @@ func _hotspot(rect: Rect2, tip: String, cb: Callable) -> Button:
 	return b
 
 
+func _rescue_check() -> void:
+	# Out of gold, ore and stock: Halil lends 2 iron on credit so the shop never locks.
+	if _busy() or _forging or GameState.stock_count() > 0:
+		return
+	if GameState.rescue_if_stuck():
+		EventBus.message_sent.emit("Halil veresiye 2 demir verdi.", "story")
+
+
 func _busy() -> bool:
 	return _forging or _summary_open or _card_open
 
 
 func _on_state_refresh(_arg: Variant = null) -> void:
+	_rescue_check()
 	_hud_gold.text = str(GameState.gold)
 	_hud_iron.text = str(GameState.iron())
 	_hud_copper.text = str(GameState.copper())
@@ -586,12 +595,12 @@ func _refresh_anvil_sprite() -> void:
 		path = "res://assets/game/anvil_lv2.png"
 	_anvil_spr.texture = load(path)
 	_anvil_spr.modulate = Color(1, 1, 1)
-	# Integer scale only: each tier has its own 48×32 art.
+	# Integer scale only: each tier has its own 48×40 art.
 	_anvil_spr.scale = Vector2.ONE
 	_anvil_spr.position = ANVIL_POS
 	if _anvil_fx == null:
 		_anvil_fx = CPUParticles2D.new()
-		_anvil_fx.position = ANVIL_POS + Vector2(24, 10)
+		_anvil_fx.position = ANVIL_POS + Vector2(24, 11)
 		_anvil_fx.amount = 18
 		_anvil_fx.lifetime = 0.9
 		_anvil_fx.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE

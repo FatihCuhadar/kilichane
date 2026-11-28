@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dyndqd87obb6u"
-path="res://.godot/imported/work_shield_hilt.png-c08e71e7341cf2ef2a2a088dcc7cb3d1.ctex"
+uid="uid://bo0fghicm4k2l"
+path="res://.godot/imported/work_sheet_horseshoe.png-5195dc4865c632ee2186d2d3bc0cf833.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/game/work_shield_hilt.png"
-dest_files=["res://.godot/imported/work_shield_hilt.png-c08e71e7341cf2ef2a2a088dcc7cb3d1.ctex"]
+source_file="res://assets/game/work_sheet_horseshoe.png"
+dest_files=["res://.godot/imported/work_sheet_horseshoe.png-5195dc4865c632ee2186d2d3bc0cf833.ctex"]
 
 [params]
 
