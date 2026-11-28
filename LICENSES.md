@@ -14,7 +14,7 @@ Bu depoda kullanılan her üçüncü taraf varlık ve motor burada listelenir. A
 | --- | --- | --- | --- | --- |
 | Kenney Tiny Dungeon (16×16, seçilen karolar) | Kenney | CC0 1.0 | https://kenney.nl/assets/tiny-dungeon — ayna: https://opengameart.org/content/tiny-dungeon | Zemin, duvar, kapı, mobilya, karakterler, silah ve eşya ikonları. Asıl metin: `assets/licenses/kenney-tiny-dungeon-License.txt`. |
 | Kenney Tiny Town (16×16, seçilen karolar) | Kenney | CC0 1.0 | https://kenney.nl/assets/tiny-town — ayna: https://opengameart.org/content/tiny-town | Çimen, patika, cevher yığını, sikke, çuval, tabela, kapı boşluğu. Asıl metin: `assets/licenses/kenney-tiny-town-License.txt`. |
-| Anvil (32×32 gri PNG) | nightowl, Momentmal, Jordan Irwin (AntumDeluge) | CC0 | https://opengameart.org/content/anvil-2 | Örs sparaytı. Atıf zorunlu değil. |
+| Anvil (32×32 gri PNG) — erken referans, artık kullanılmıyor | nightowl, Momentmal, Jordan Irwin (AntumDeluge) | CC0 | https://opengameart.org/content/anvil-2 | Dilimin ilk örsü bu paketten geldi; güncel `anvil.png` / `anvil_lv2.png` / `forge_anvil*.png` Kılıçhane orijinal pikselleridir (CC0). |
 | `furnace_fire.png` / `furnace_top.png` / `furnace_32.png` | Kenney Tiny Dungeon 007 ve 019 karolarının recolor türevi | CC0 1.0 (türev) | bkz. Tiny Dungeon | `assets/licenses/DERIVED.txt`. |
 | `shop_bg.png` | Tiny Dungeon + Tiny Town karolarının kompozisyonu | CC0 1.0 (türev) | bkz. ilgili paketler | `assets/licenses/DERIVED.txt`. |
 | Kenney UI Pack (ölçeklenmiş 9-dilim düğme/panel) | Kenney | CC0 1.0 | https://kenney.nl/assets/ui-pack — metin: `assets/licenses/kenney-ui-pack-License.txt` | 320×180 arayüz düğmeleri. |
@@ -54,4 +54,4 @@ Yeni bir asset eklenince bu dosya, `CREDITS.md` ve `assets/licenses/` birlikte g
 
 ## Orijinal Kılıçhane pikselleri
 
-`assets/game/ore_stall.png`, `anvil_lv2.png`, `anvil_lv3.png`, `hammer.png`, `forge_bg.png`, `work_*.png`, `assets/ui/icon_stock.png`, `icon_anvil.png`, `icon_day.png`, `icon_flame.png`, `icon_hammer.png`, `icon_sep.png`, `bubble.png`, `bubble_tail.png`, `recipe_*.png` — bu proje için çizildi, CC0 1.0.
+`assets/game/ore_stall.png` (CEVHER tabelası dahil), `anvil.png`, `anvil_lv2.png`, `anvil_lv3.png`, `forge_anvil.png`, `forge_anvil_lv2.png`, `hammer.png`, `forge_bg.png`, `title_vignette.png`, `work_*.png`, `assets/ui/icon_stock.png`, `icon_anvil.png`, `icon_day.png`, `icon_flame.png`, `icon_hammer.png`, `icon_sep.png`, `bubble.png`, `bubble_tail.png`, `recipe_*.png` — bu proje için çizildi, CC0 1.0.

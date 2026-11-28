@@ -554,7 +554,7 @@ func _finish() -> void:
 func _emit_and_close() -> void:
 	_running = false
 	_js_closed = true
-	if OS.has_feature("web"):
+	if FX.web_hooks_enabled():
 		JavaScriptBridge.eval("window._kh=null;")
 	var result: Dictionary = get_meta("result", {})
 	finished.emit(result)
@@ -620,7 +620,7 @@ func _refresh_meters() -> void:
 
 
 func _publish_js() -> void:
-	if not OS.has_feature("web"):
+	if not FX.web_hooks_enabled():
 		return
 	if _js_closed:
 		JavaScriptBridge.eval("window._kh=null;")

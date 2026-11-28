@@ -10,12 +10,17 @@ var _hud: CanvasLayer
 var _js_freeze_cb: JavaScriptObject
 
 
+func web_hooks_enabled() -> bool:
+	# Test hooks stay out of release/web zips.
+	return OS.has_feature("web") and OS.is_debug_build()
+
+
 func _ready() -> void:
 	_hud = CanvasLayer.new()
 	_hud.layer = 80
 	_hud.name = "FXLayer"
 	add_child(_hud)
-	if OS.has_feature("web"):
+	if web_hooks_enabled():
 		_js_freeze_cb = JavaScriptBridge.create_callback(_on_js_freeze)
 		JavaScriptBridge.get_interface("window")._khFreezeCb = _js_freeze_cb
 		JavaScriptBridge.eval("""

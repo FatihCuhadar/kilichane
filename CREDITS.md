@@ -13,8 +13,8 @@ Godot Engine, MIT lisansı altındadır. Telif: Juan Linietsky, Ariel Manzur ve 
 ## Asset teşekkürleri (CC0, atıf zorunlu değil)
 
 - **Kenney** — Tiny Dungeon, Tiny Town, UI Pack, Interface Sounds, 50 RPG sound effects. https://kenney.nl
-- **nightowl, Momentmal, Jordan Irwin (AntumDeluge)** — örs sparaytı (Sv.1 tabanı). https://opengameart.org/content/anvil-2
-- **Kılıçhane orijinal pikseller** (CC0) — dükkân zemin/duvar, CEVHER tezgâhı, konuşma balonu, HUD ikonları, tarif ikonları, yakın plan kılıç (kabza/koruma/topuz), çekiç, örs Sv.2/3, dövme arka planı.
+- **nightowl, Momentmal, Jordan Irwin (AntumDeluge)** — erken örs referansı (artık kullanılmıyor). https://opengameart.org/content/anvil-2
+- **Kılıçhane orijinal pikseller** (CC0) — dükkân zemin/duvar, CEVHER tezgâhı, gölgeli örs (Sv.1–3 ve dövme planı), konuşma balonu, HUD ikonları, tarif ikonları, yakın plan kılıç (kabza/koruma/topuz), çekiç, dövme arka planı, başlık vignette’i.
 
 Kullanılan her dosyanın lisansı `LICENSES.md` ve `assets/licenses/` içinde kayıtlıdır.
 

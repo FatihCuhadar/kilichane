@@ -10,12 +10,23 @@ Ayrıntılı plan: [`PLAN.md`](PLAN.md). Lisanslar: [`LICENSES.md`](LICENSES.md)
 
 ## Nasıl oynanır
 
-1. **Demir al** (5 altın) — en az 2 adet.
-2. **Örste döv** — kızağın ısısını F / sağ tık ile tatlı (yeşil) bölgeye getir, Boşluk / sol tık ile yeşil pencerede 4 kez vur. Kalite (Kötü / Normal / İyi) fiyatı belirler. Kötü işte fire olabilir.
-3. Kapıdan gelen savaşçıya **Teslim et**.
-4. 90 altın birikince **Örsü yükselt**. Sv.2’de isabet penceresi genişler, ısı daha yavaş kaçar, fire düşer.
+**Amaç.** Küçük bir demirci dükkânı işlet: cevher al, silahı örste döv, müşteriye sat, kazancını örs yükseltmesine ve yeni tariflere yatır.
 
-Başlangıç: 50 altın. 10 tarif `data/recipes.json` içinde durur; dilimde yalnızca Kısa Kılıç açıktır.
+**Kontroller**
+
+- Dükkân: alttaki düğmeler — **Demir** (ve açılınca Bakır / Kömür), **Döv**, **Teslim**, **Örs**. Tarif seçmek için **<** **>**.
+- Dövme: **F** veya **Körük** — ısıyı yeşil (tatlı) bölgeye getir. **Boşluk** veya **Vur** — yeşil ritim penceresinde vur (tarifine göre 3–5 vuruş).
+- **Ses** düğmesi veya ayarlar paneli — müzik / efekt sesi.
+- Başlık: **Enter** veya **Boşluk** — kayıt varsa devam, yoksa yeni oyun.
+
+**Oyun döngüsü**
+
+1. Soldaki toptancıdan **demir al** (5 altın; Kısa Kılıç 2 demir ister).
+2. **Örste döv.** Isı + ritim kaliteyi belirler (Kötü / Normal / İyi / Mükemmel). Kötü işte fire olabilir (cevher kaybı). Mükemmel, örs Sv.3’e kadar kapalıdır.
+3. Kapıdan gelen müşteriye **Teslim et**. Fiyat kaliteye göre değişir.
+4. **60 altın** birikince **Örsü Sv.2’ye yükselt.** İsabet penceresi genişler, ısı daha yavaş kaçar, yeni tarifler açılır.
+
+Başlangıç: 50 altın, gün başına 4 müşteri (Sv.2’den sonra 5). Kayıt web sürümünde tarayıcıda tutulur; başlıktaki **Devam et** ile geri dönülür. Diğer tarifler `data/recipes.json` içindedir; çoğu örs ve satışlarla açılır.
 
 ## Geliştirme
 

@@ -631,7 +631,7 @@ func _pack_actions() -> void:
 
 
 func _publish_shop_js() -> void:
-	if not OS.has_feature("web"):
+	if not FX.web_hooks_enabled():
 		return
 	var items := {
 		"demir": _btn_buy,
