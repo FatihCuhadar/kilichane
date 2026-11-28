@@ -205,6 +205,12 @@ func _test_rescue() -> void:
 	GameState.materials["iron"] = 0
 	_ok("3 altın da kilit sayılır", GameState.rescue_if_stuck() and GameState.credit_given == 2)
 	GameState.reset_run()
+	GameState.gold = 500
+	GameState.anvil_level = 2
+	_ok("Sv.2'de çelikli tarif sipariş edilemez", not GameState.can_afford_recipe("expedition_spear"))
+	GameState.anvil_level = 3
+	_ok("Sv.3'te çelikli tarif karşılanabilir", GameState.can_afford_recipe("expedition_spear"))
+	GameState.reset_run()
 	GameState.delete_save()
 
 

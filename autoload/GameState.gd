@@ -328,6 +328,8 @@ func can_afford_recipe(recipe_id: String) -> bool:
 	for k in inputs.keys():
 		var missing := maxi(int(inputs[k]) - int(materials.get(k, 0)), 0)
 		if String(k) == "steel":
+			if missing > 0 and anvil_level < 3:
+				return false  # steel can only be smelted from Örs Sv.3
 			cost += missing * (2 * material_price("iron") + material_price("coal"))
 		else:
 			cost += missing * material_price(String(k))
