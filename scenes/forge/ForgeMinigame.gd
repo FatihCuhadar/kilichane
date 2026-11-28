@@ -129,14 +129,14 @@ func _build() -> void:
 	_blade = Sprite2D.new()
 	_blade.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_blade.centered = true
-	_blade.position = Vector2(0, 2)
-	_blade.scale = Vector2(1.7, 1.7)
+	_blade.position = Vector2(-6, 2)
+	_blade.scale = Vector2(1.3, 1.3)
 	_stage.add_child(_blade)
 	_hilt = Sprite2D.new()
 	_hilt.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_hilt.centered = true
-	_hilt.position = Vector2(0, 2)
-	_hilt.scale = Vector2(1.7, 1.7)
+	_hilt.position = Vector2(-6, 2)
+	_hilt.scale = Vector2(1.3, 1.3)
 	_stage.add_child(_hilt)
 
 	_hammer = Sprite2D.new()
@@ -145,8 +145,8 @@ func _build() -> void:
 	_hammer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_hammer.centered = true
 	_hammer.offset = Vector2(0, 14)
-	_hammer.position = Vector2(58, -8)
-	_hammer.scale = Vector2(1.4, 1.4)
+	_hammer.position = Vector2(62, -18)
+	_hammer.scale = Vector2(1.25, 1.25)
 	_hammer.rotation = HAMMER_REST
 	_stage.add_child(_hammer)
 
