@@ -78,7 +78,7 @@ FONT = {
     "S": ["011", "100", "010", "001", "110"],
     "T": ["111", "010", "010", "010", "010"],
     "U": ["101", "101", "101", "101", "011"],
-    "V": ["101", "101", "101", "101", "010"],
+    "V": ["1001", "1001", "0101", "0110", "0100"],
     "Y": ["101", "101", "010", "010", "010"],
     "Z": ["111", "001", "010", "100", "111"],
     " ": ["000", "000", "000", "000", "000"],
@@ -239,14 +239,30 @@ def ore_stall():
     rect(im, 58, 46, 6, 5, COPPER)
     px(im, 59, 45, (220, 150, 80, 255))
     rect(im, 64, 48, 5, 3, (160, 80, 36, 255))
-    # hanging sign
+    # hanging sign — slightly wider so a pointed 4-wide V fits
     vline(im, 42, 2, 8, WOOD_D)
     vline(im, 43, 2, 8, WOOD)
-    rect(im, 22, 8, 42, 13, WOOD_D)
-    hline(im, 22, 8, 42, WOOD_L)
-    vline(im, 22, 8, 13, WOOD_L)
-    vline(im, 63, 8, 13, WOOD)
-    blit_text(im, 25, 11, "CEVHER", CREAM, 1)
+    rect(im, 16, 8, 54, 13, WOOD_D)
+    hline(im, 16, 8, 54, WOOD_L)
+    vline(im, 16, 8, 13, WOOD_L)
+    vline(im, 69, 8, 13, WOOD)
+    # Hand-spaced letters so V is clearly not U
+    def letter(im, x, y, rows, col=CREAM):
+        for r, line in enumerate(rows):
+            for c, bit in enumerate(line):
+                if bit == "1":
+                    px(im, x + c, y + r, col)
+    glyphs = {
+        "C": ["0111", "1000", "1000", "1000", "0111"],
+        "E": ["1111", "1000", "1110", "1000", "1111"],
+        "V": ["1001", "1001", "1001", "0110", "0100"],
+        "H": ["1001", "1001", "1111", "1001", "1001"],
+        "R": ["1110", "1001", "1110", "1010", "1001"],
+    }
+    cx = 20
+    for ch in "CEVHER":
+        letter(im, cx, 11, glyphs[ch])
+        cx += 8
     return im
 
 
@@ -376,26 +392,46 @@ def sword_parts(kind="short"):
                     c = edge if y == top or y == bot - 1 else mid
                     px(blade, x, y, c)
         else:
-            # straight short sword with fuller
-            for x in range(21, 93):
-                t = (x - 21) / 72
-                # slight taper
-                inset = int(t * 3)
-                top, bot = 9 + inset, 19 - inset
+            # straight short sword: tall ricasso, strong taper, sharp tip, fuller
+            # pommel/grip/guard already drawn; reinforce them for silhouette
+            rect(hilt, 1, 10, 6, 8, IRON)
+            px(hilt, 2, 11, GOLD)
+            px(hilt, 3, 13, GOLD)
+            px(hilt, 4, 12, GOLD)
+            px(hilt, 3, 15, IRON_L)
+            rect(hilt, 7, 11, 10, 6, BROWN)
+            for i in range(0, 10, 2):
+                hline(hilt, 7, 12 + (i % 3), 10, WOOD_L)
+            # wide crossguard
+            rect(hilt, 16, 5, 6, 18, IRON)
+            hline(hilt, 16, 5, 6, IRON_L)
+            hline(hilt, 16, 22, 6, IRON_D)
+            vline(hilt, 16, 5, 18, IRON_D)
+            vline(hilt, 21, 5, 18, IRON_L)
+            for x in range(22, 90):
+                t = (x - 22) / 68.0
+                # 16px at ricasso → 2px near the tip
+                half = int(round(8 * (1.0 - t * 0.85)))
+                half = max(1, half)
+                cy = 14
+                top, bot = cy - half, cy + half
                 for y in range(top, bot):
                     if y == top or y == bot - 1:
                         c = edge
-                    elif y == 13 or y == 14:
-                        c = (200, 200, 210, 255)  # fuller
-                    elif y > 14:
+                    elif y in (cy - 1, cy):
+                        c = (150, 152, 165, 255)  # darker fuller, survives heat tint
+                    elif y > cy:
                         c = shade
                     else:
                         c = mid
                     px(blade, x, y, c)
-            # tip
-            px(blade, 93, 13, edge)
-            px(blade, 94, 14, edge)
-            px(blade, 93, 14, mid)
+            # needle tip
+            px(blade, 90, 13, edge)
+            px(blade, 91, 14, edge)
+            px(blade, 90, 14, mid)
+            px(blade, 91, 13, edge)
+            px(blade, 92, 14, edge)
+            px(blade, 93, 14, edge)
 
     elif kind in ("knife", "dagger"):
         rect(hilt, 3, 12, 4, 5, IRON if kind == "knife" else COPPER)

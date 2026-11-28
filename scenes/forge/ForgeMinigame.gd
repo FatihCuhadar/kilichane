@@ -122,19 +122,21 @@ func _build() -> void:
 		_glow.texture = load("res://assets/fx/light_cookie.png")
 	_glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_glow.centered = true
-	_glow.position = Vector2(0, -6)
+	_glow.position = Vector2(0, 2)
 	_glow.modulate = Color(1.0, 0.4, 0.1, 0.0)
 	_stage.add_child(_glow)
 
 	_blade = Sprite2D.new()
 	_blade.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_blade.centered = true
-	_blade.position = Vector2(0, -8)
+	_blade.position = Vector2(0, 2)
+	_blade.scale = Vector2(1.7, 1.7)
 	_stage.add_child(_blade)
 	_hilt = Sprite2D.new()
 	_hilt.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_hilt.centered = true
-	_hilt.position = Vector2(0, -8)
+	_hilt.position = Vector2(0, 2)
+	_hilt.scale = Vector2(1.7, 1.7)
 	_stage.add_child(_hilt)
 
 	_hammer = Sprite2D.new()
@@ -142,14 +144,15 @@ func _build() -> void:
 		_hammer.texture = load("res://assets/game/hammer.png")
 	_hammer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_hammer.centered = true
-	_hammer.offset = Vector2(0, 12)
-	_hammer.position = Vector2(50, -28)
+	_hammer.offset = Vector2(0, 14)
+	_hammer.position = Vector2(58, -8)
+	_hammer.scale = Vector2(1.4, 1.4)
 	_hammer.rotation = HAMMER_REST
 	_stage.add_child(_hammer)
 
 	_fx_host = Node2D.new()
 	_fx_host.z_index = 20
-	_fx_host.position = Vector2(0, -10)
+	_fx_host.position = Vector2(10, 0)
 	_stage.add_child(_fx_host)
 
 	var hud := Control.new()

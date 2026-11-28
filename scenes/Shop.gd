@@ -308,8 +308,8 @@ func _build_hud() -> void:
 	actions.add_child(_btn_upgrade)
 
 	_toast = UITheme.label("", 9, UITheme.GOOD, HORIZONTAL_ALIGNMENT_CENTER)
-	_toast.position = Vector2(8, 126)
-	_toast.size = Vector2(304, 12)
+	_toast.position = Vector2(20, 34)
+	_toast.size = Vector2(280, 12)
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_root.add_child(_toast)
 
@@ -591,6 +591,9 @@ func _on_tutorial(step: int) -> void:
 
 
 func _on_message(text: String, kind: String) -> void:
+	# Don't echo the customer's request — the speech bubble already shows it.
+	if _order != null and text == _order.request_label(GameState.recipe_name(_order.recipe_id)):
+		return
 	_toast.text = text
 	_toast.add_theme_color_override("font_color", UITheme.BAD if kind == "error" else UITheme.GOOD)
 	_toast.modulate.a = 1.0
@@ -657,10 +660,11 @@ func _on_forge() -> void:
 	add_child(mini)
 
 
-func _on_forge_done(_result: Dictionary) -> void:
+func _on_forge_done(result: Dictionary) -> void:
 	_forging = false
 	_smith.set_mode("idle")
-	GameState.advance_tutorial(3)
+	if not bool(result.get("wasted", false)):
+		GameState.advance_tutorial(3)
 	_on_state_refresh()
 
 

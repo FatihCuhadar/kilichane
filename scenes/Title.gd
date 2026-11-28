@@ -9,6 +9,10 @@ func _ready() -> void:
 
 
 func _build_backdrop() -> void:
+	var cam := Camera2D.new()
+	cam.enabled = true
+	cam.position = Vector2(160, 90)
+	add_child(cam)
 	var world := Node2D.new()
 	world.modulate = Color(0.70, 0.58, 0.48)
 	add_child(world)
