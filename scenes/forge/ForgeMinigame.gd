@@ -41,6 +41,7 @@ var _hit_label: Label
 var _heat_label: Label
 var _note: Label
 var _popup: Label
+var _popup_tween: Tween
 var _result_box: Label
 var _flash: ColorRect
 var _fx_host: Node2D
@@ -179,6 +180,14 @@ func _build() -> void:
 	_fx_host.position = Vector2(8, 4)
 	_stage.add_child(_fx_host)
 
+	# Judgement rises from the hit point, never over the title / hit counter.
+	_popup = UITheme.label("", 9, UITheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_popup.position = Vector2(-32, -10)
+	_popup.size = Vector2(80, 12)
+	_popup.z_index = 25
+	_popup.modulate.a = 0.0
+	_stage.add_child(_popup)
+
 	var hud := Control.new()
 	hud.theme = UITheme.theme
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -213,11 +222,6 @@ func _build() -> void:
 	rplate.add_child(_result_box)
 	_result_box.set_meta("plate", rplate)
 
-	_popup = UITheme.label("", 9, UITheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_popup.position = Vector2(110, 28)
-	_popup.size = Vector2(100, 14)
-	_popup.modulate.a = 0.0
-	hud.add_child(_popup)
 
 	# Meters + buttons live in a padded pixel panel under the scene.
 	var dock := Panel.new()
@@ -504,11 +508,15 @@ func _show_judgement(note: String, score: float) -> void:
 		col = UITheme.BAD
 	_popup.text = "%s  %.0f%%" % [label, score * 100.0]
 	_popup.add_theme_color_override("font_color", col)
-	_popup.position = Vector2(110, 28)
+	# Start just above the blade / anvil face and rise.
+	# Rise just above the blade / hit point — stay clear of "Vuruş n/n".
+	_popup.position = Vector2(-32, -10)
 	_popup.modulate.a = 1.0
-	var tw := create_tween()
-	tw.tween_property(_popup, "position:y", 16.0, 0.45).set_trans(Tween.TRANS_QUAD)
-	tw.parallel().tween_property(_popup, "modulate:a", 0.0, 0.45).set_delay(0.2)
+	if _popup_tween:
+		_popup_tween.kill()
+	_popup_tween = create_tween()
+	_popup_tween.tween_property(_popup, "position:y", -26.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_popup_tween.parallel().tween_property(_popup, "modulate:a", 0.0, 0.55).set_delay(0.22)
 
 
 func _next_hit() -> void:
@@ -525,6 +533,12 @@ func _finish() -> void:
 	var result := GameState.finish_forge(recipe_id, _scores)
 	_result_box.visible = true
 	(_result_box.get_meta("plate") as CanvasItem).visible = true
+	# Don't let the last judgement or hit counter sit on the plate.
+	_hit_label.visible = false
+	_popup.visible = false
+	_popup.modulate.a = 0.0
+	if _popup_tween:
+		_popup_tween.kill()
 	if bool(result.get("wasted", false)):
 		_result_box.add_theme_color_override("font_color", UITheme.BAD)
 		_result_box.text = "Fire!  (%s)" % Quality.label(String(result.get("quality", "")))
@@ -533,7 +547,7 @@ func _finish() -> void:
 		_result_box.add_theme_color_override("font_color", UITheme.GOOD)
 		_result_box.text = "Tamam: %s  —  %s" % [GameState.recipe_name(recipe_id), Quality.label(String(result.get("quality", "")))]
 		AudioManager.play("confirm")
-	_result_timer = 0.95
+	_result_timer = 1.35
 	set_meta("result", result)
 
 

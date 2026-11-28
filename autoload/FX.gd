@@ -7,11 +7,24 @@ var _shake_amp: float = 0.0
 var _hud: CanvasLayer
 
 
+var _js_freeze_cb: JavaScriptObject
+
+
 func _ready() -> void:
 	_hud = CanvasLayer.new()
 	_hud.layer = 80
 	_hud.name = "FXLayer"
 	add_child(_hud)
+	if OS.has_feature("web"):
+		_js_freeze_cb = JavaScriptBridge.create_callback(_on_js_freeze)
+		JavaScriptBridge.get_interface("window")._khFreezeCb = _js_freeze_cb
+		JavaScriptBridge.eval("""
+			window._khFrozen = 0;
+			window._khSetFrozen = function(v){
+				window._khFrozen = v ? 1 : 0;
+				if (window._khFreezeCb) window._khFreezeCb(window._khFrozen);
+			};
+		""")
 
 
 func set_camera(cam: Camera2D) -> void:
@@ -21,6 +34,13 @@ func set_camera(cam: Camera2D) -> void:
 func shake(amount: float = 4.0, time: float = 0.18) -> void:
 	_shake_amp = amount
 	_shake_left = time
+
+
+func _on_js_freeze(args: Array) -> void:
+	var v := 0
+	if args.size() > 0:
+		v = int(args[0])
+	Engine.time_scale = 0.0 if v == 1 else 1.0
 
 
 func _process(delta: float) -> void:

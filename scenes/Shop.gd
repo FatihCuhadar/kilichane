@@ -7,18 +7,20 @@ const WalkerScr := preload("res://scenes/actors/Walker.gd")
 
 const FIRE_POS := Vector2(136, 20)
 const ANVIL_POS := Vector2(148, 52)
-const SMITH_ANVIL := Vector2(186, 70)
+const SMITH_ANVIL := Vector2(186, 74)
 const SMITH_COUNTER := Vector2(150, 92)
 const MERCHANT_POS := Vector2(36, 86)
 const DOOR_POS := Vector2(292, 108)
-const CUST_COUNTER := Vector2(176, 104)
+const CUST_COUNTER := Vector2(230, 106)
 const DISPLAY := [Vector2(258, 40), Vector2(274, 40), Vector2(258, 52), Vector2(274, 52)]
+const ANVIL_ZONE := Rect2(140, 46, 76, 46)  # anvil + smith, keep bubble out
 
 var _source: OrderSource
 var _order: Order
 var _forging: bool = false
 var _summary_open: bool = false
 var _world: Node2D
+var _props: Node2D
 var _cam: Camera2D
 var _anvil_spr: Sprite2D
 var _anvil_fx: CPUParticles2D
@@ -50,7 +52,9 @@ var _recipe_name: Label
 var _btn_recipe_prev: Button
 var _btn_recipe_next: Button
 var _bubble_tail: TextureRect
-var _toast: Label
+var _bubble_icon: TextureRect
+var _toasts: Panel
+var _actions: HBoxContainer
 var _happy: Texture2D
 var _angry: Texture2D
 
@@ -100,6 +104,10 @@ func _build_world() -> void:
 	_world = Node2D.new()
 	_world.modulate = Color(0.88, 0.76, 0.64)
 	add_child(_world)
+	# Props (anvil) sit outside the warm wash so steel stays readable.
+	_props = Node2D.new()
+	_props.z_index = 1
+	add_child(_props)
 
 	_spr("res://assets/game/shop_bg.png", Vector2.ZERO)
 	if ResourceLoader.exists("res://assets/game/ore_stall.png"):
@@ -137,7 +145,13 @@ func _build_world() -> void:
 	_fire.play("burn")
 	_world.add_child(_fire)
 
-	_anvil_spr = _spr("res://assets/game/anvil.png", ANVIL_POS)
+	_anvil_spr = Sprite2D.new()
+	_anvil_spr.texture = load("res://assets/game/anvil.png")
+	_anvil_spr.centered = false
+	_anvil_spr.position = ANVIL_POS
+	_anvil_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_anvil_spr.z_index = 0
+	_props.add_child(_anvil_spr)
 
 	_smith = WalkerScr.new()
 	var ham: Array = []
@@ -152,6 +166,7 @@ func _build_world() -> void:
 		ham
 	)
 	_smith.position = SMITH_ANVIL
+	_smith.z_index = 2
 	_world.add_child(_smith)
 
 	_merchant = WalkerScr.new()
@@ -196,16 +211,17 @@ func _build_hud() -> void:
 	bar_style.border_width_bottom = 1
 	var top := Panel.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.offset_bottom = 28
+	# 26px dark band, then a 2px gap so it does not sit on the wall tiles.
+	top.offset_bottom = 26
 	top.add_theme_stylebox_override("panel", bar_style)
 	_hud_root.add_child(top)
 	var top_col := VBoxContainer.new()
-	top_col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 2)
+	top_col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 1)
 	top_col.add_theme_constant_override("separation", 0)
 	top.add_child(top_col)
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 2)
-	bar.custom_minimum_size = Vector2(0, 14)
+	bar.custom_minimum_size = Vector2(0, 12)
 	top_col.add_child(bar)
 
 	bar.add_child(UITheme.icon("res://assets/ui/icon_gold.png"))
@@ -230,7 +246,7 @@ func _build_hud() -> void:
 
 	_tutorial = UITheme.label("", 9, UITheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	_tutorial.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_tutorial.custom_minimum_size = Vector2(0, 12)
+	_tutorial.custom_minimum_size = Vector2(0, 11)
 	top_col.add_child(_tutorial)
 
 	# Bottom dock 42px: paged recipe picker + action row, with padding.
@@ -268,10 +284,11 @@ func _build_hud() -> void:
 	_btn_recipe_next.pressed.connect(func() -> void: _cycle_recipe(1))
 	_recipe_row.add_child(_btn_recipe_next)
 
-	var actions := HBoxContainer.new()
-	actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	actions.add_theme_constant_override("separation", 3)
-	col.add_child(actions)
+	_actions = HBoxContainer.new()
+	_actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	_actions.add_theme_constant_override("separation", 3)
+	col.add_child(_actions)
+	var actions := _actions
 	_btn_buy = UITheme.button("Demir", Vector2(44, 16), 9)
 	_btn_buy.pressed.connect(_on_buy_iron)
 	_hook_tip(_btn_buy, "Demir cevheri satın al.")
@@ -296,13 +313,8 @@ func _build_hud() -> void:
 	_btn_upgrade.pressed.connect(_on_upgrade)
 	actions.add_child(_btn_upgrade)
 
-	_toast = UITheme.label("", 9, UITheme.GOOD, HORIZONTAL_ALIGNMENT_CENTER)
-	_toast.position = Vector2(16, 29)
-	_toast.size = Vector2(288, 22)
-	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_toast.clip_text = true
-	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud_root.add_child(_toast)
+	_toasts = preload("res://scenes/ui/ToastQueue.gd").new()
+	_hud_root.add_child(_toasts)
 
 	_tooltip = UITheme.label("", 9, UITheme.CREAM, HORIZONTAL_ALIGNMENT_LEFT)
 	var tip_bg := Panel.new()
@@ -338,11 +350,21 @@ func _build_hud() -> void:
 		bubble_panel.add_theme_stylebox_override("panel", fb)
 	if bstyle.texture:
 		bubble_panel.add_theme_stylebox_override("panel", bstyle)
-	_bubble = UITheme.label("", 9, UITheme.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	var brow := HBoxContainer.new()
+	brow.alignment = BoxContainer.ALIGNMENT_CENTER
+	brow.add_theme_constant_override("separation", 2)
+	brow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
+	bubble_panel.add_child(brow)
+	_bubble_icon = UITheme.icon("")
+	_bubble_icon.custom_minimum_size = Vector2(12, 12)
+	brow.add_child(_bubble_icon)
+	_bubble = UITheme.label("", 9, UITheme.CREAM, HORIZONTAL_ALIGNMENT_LEFT)
 	_bubble.autowrap_mode = TextServer.AUTOWRAP_OFF
-	bubble_panel.add_child(_bubble)
+	_bubble.custom_minimum_size = Vector2(20, 10)
+	brow.add_child(_bubble)
 	_hud_root.add_child(bubble_panel)
 	_bubble.set_meta("panel", bubble_panel)
+	_bubble.set_meta("row", brow)
 	_bubble_tail = TextureRect.new()
 	_bubble_tail.visible = false
 	if ResourceLoader.exists("res://assets/ui/bubble_tail.png"):
@@ -353,7 +375,7 @@ func _build_hud() -> void:
 
 	_hud_root.add_child(_hotspot(Rect2(128, 16, 80, 80), "Örste döv", _on_forge))
 	_hud_root.add_child(_hotspot(Rect2(2, 48, 86, 80), "Cevher toptancısı", _on_buy_iron))
-	_hud_root.add_child(_hotspot(Rect2(64, 96, 176, 28), "Tezgâh / teslim", _on_sell))
+	_hud_root.add_child(_hotspot(Rect2(64, 96, 200, 32), "Tezgâh / teslim", _on_sell))
 
 
 func _stat(parent: Control, caption: String) -> Label:
@@ -389,7 +411,7 @@ func _show_tip(text: String, around: Control) -> void:
 	# Keep tooltips out of the bottom HUD (y 150–180) and the top bar.
 	if gp.position.y >= 140.0:
 		ty = minf(ty, 148.0 - panel.size.y)
-	panel.position = Vector2(clampf(gp.position.x, 2, 320 - panel.size.x - 2), clampf(ty, 28, 136))
+	panel.position = Vector2(clampf(gp.position.x, 2, 320 - panel.size.x - 2), clampf(ty, 30, 136))
 
 
 func _hide_tip() -> void:
@@ -443,6 +465,7 @@ func _on_state_refresh(_arg: Variant = null) -> void:
 		_btn_upgrade.disabled = _busy() or not GameState.can_upgrade_anvil()
 	_btn_upgrade.set_meta("tip", "Örsü Sv.%d yap (%d altın)." % [GameState.anvil_level + 1, cost] if cost >= 0 else "Örs en üst seviyede.")
 	_rebuild_recipes()
+	_pack_actions()
 	_refresh_display()
 	_refresh_anvil_sprite()
 	_refresh_bubble()
@@ -514,11 +537,11 @@ func _refresh_anvil_sprite() -> void:
 	elif GameState.anvil_level >= 2 and ResourceLoader.exists("res://assets/game/anvil_lv2.png"):
 		path = "res://assets/game/anvil_lv2.png"
 	_anvil_spr.texture = load(path)
-	# Counter the warm world modulate so the silhouette stays punchy.
-	_anvil_spr.modulate = Color(1.04, 1.06, 1.10)
-	var scl := 1.25 if GameState.anvil_level >= 2 else 1.0
+	_anvil_spr.modulate = Color(1, 1, 1)
+	var scl := 1.22 if GameState.anvil_level >= 2 else 1.0
 	_anvil_spr.scale = Vector2(scl, scl)
-	_anvil_spr.position = ANVIL_POS - Vector2(4, 4) * (scl - 1.0)
+	# Keep the right edge short of the smith (smith at x=194).
+	_anvil_spr.position = ANVIL_POS - Vector2(3, 3) * (scl - 1.0)
 	if _anvil_fx == null:
 		_anvil_fx = CPUParticles2D.new()
 		_anvil_fx.position = ANVIL_POS + Vector2(16, 6)
@@ -533,7 +556,7 @@ func _refresh_anvil_sprite() -> void:
 		_anvil_fx.initial_velocity_max = 22.0
 		_anvil_fx.scale_amount_min = 0.6
 		_anvil_fx.scale_amount_max = 1.4
-		_world.add_child(_anvil_fx)
+		_props.add_child(_anvil_fx)
 	_anvil_fx.emitting = GameState.anvil_level >= 2
 	_anvil_fx.color = Color(0.55, 0.75, 1.0) if GameState.anvil_level >= 2 else Color(1, 0.7, 0.3)
 	if GameState.anvil_level >= 3:
@@ -542,29 +565,95 @@ func _refresh_anvil_sprite() -> void:
 
 func _refresh_bubble() -> void:
 	var panel: Panel = _bubble.get_meta("panel")
-	if _forging or _order == null or not _customer.visible or _customer.position.distance_to(CUST_COUNTER) > 8.0:
+	if _forging or _order == null or not _customer.visible or _customer.position.distance_to(CUST_COUNTER) > 10.0:
 		_bubble.visible = false
 		panel.visible = false
 		_bubble_tail.visible = false
 		return
-	_bubble.text = _order.request_label(GameState.recipe_name(_order.recipe_id))
+	var rid := _order.recipe_id
+	_bubble.text = "%s?" % GameState.recipe_name(rid)
+	var icon_path := "res://assets/ui/recipe_%s.png" % rid
+	if ResourceLoader.exists(icon_path):
+		_bubble_icon.texture = load(icon_path)
+		_bubble_icon.visible = true
+	else:
+		_bubble_icon.texture = null
+		_bubble_icon.visible = false
 	_bubble.visible = true
 	panel.visible = true
 	_bubble_tail.visible = true
 	var sz := _bubble.get_minimum_size()
-	panel.size = Vector2(maxf(sz.x + 12, 52), maxf(sz.y + 8, 14))
-	_bubble.position = Vector2(6, 3)
-	_bubble.size = Vector2(panel.size.x - 12, panel.size.y - 6)
+	var iw := 14.0 if _bubble_icon.visible else 0.0
+	panel.size = Vector2(clampf(sz.x + iw + 14.0, 48.0, 120.0), 18.0)
 	var cx: float = _customer.position.x + 8.0
 	var top: float = _customer.position.y
-	panel.position = Vector2(
-		clampf(cx - panel.size.x * 0.5, 4, 320 - panel.size.x - 4),
-		maxf(top - panel.size.y - 8, 30)
-	)
+	var px := cx - panel.size.x * 0.5
+	var py := top - panel.size.y - 3.0
+	# Never cover the anvil / blacksmith.
+	var zone := ANVIL_ZONE
+	if px < zone.end.x and px + panel.size.x > zone.position.x and py < zone.end.y and py + panel.size.y > zone.position.y:
+		px = zone.end.x + 2.0
+	px = clampf(px, 4.0, 320.0 - panel.size.x - 4.0)
+	py = clampf(py, 30.0, 124.0 - panel.size.y)
+	# If still overlapping, drop it just above the head but to the side.
+	if Rect2(Vector2(px, py), panel.size).intersects(zone):
+		px = clampf(zone.end.x + 2.0, 4.0, 320.0 - panel.size.x - 4.0)
+		py = clampf(top - panel.size.y - 2.0, 30.0, 124.0 - panel.size.y)
+	panel.position = Vector2(px, py)
 	_bubble_tail.position = Vector2(
 		clampf(cx - 5.0, panel.position.x + 4, panel.position.x + panel.size.x - 15),
 		panel.position.y + panel.size.y - 1
 	)
+
+
+func _pack_actions() -> void:
+	if _actions == null:
+		return
+	var visible_btns: Array[Button] = []
+	for b in [_btn_buy, _btn_buy_cu, _btn_buy_coal, _btn_smelt, _btn_forge, _btn_sell, _btn_upgrade]:
+		if b and b.visible:
+			visible_btns.append(b)
+	var n := visible_btns.size()
+	var sep := 2 if n >= 6 else 3
+	_actions.add_theme_constant_override("separation", sep)
+	# Keep the row inside 314px (3px pad each side of the 320 dock).
+	var budget := 314 - sep * maxi(n - 1, 0)
+	var w := int(budget / maxi(n, 1))
+	w = clampi(w, 32, 52)
+	for b in visible_btns:
+		var prefer := 44
+		if b == _btn_forge or b == _btn_sell:
+			prefer = 46
+		elif b == _btn_upgrade:
+			prefer = 50
+		b.custom_minimum_size = Vector2(mini(prefer, w), 16)
+	call_deferred("_publish_shop_js")
+
+
+func _publish_shop_js() -> void:
+	if not OS.has_feature("web"):
+		return
+	var items := {
+		"demir": _btn_buy,
+		"bakir": _btn_buy_cu,
+		"komur": _btn_buy_coal,
+		"celik": _btn_smelt,
+		"dov": _btn_forge,
+		"teslim": _btn_sell,
+		"ors": _btn_upgrade,
+		"prev": _btn_recipe_prev,
+		"next": _btn_recipe_next,
+	}
+	var parts: PackedStringArray = PackedStringArray()
+	for k in items:
+		var b: Button = items[k]
+		if b == null:
+			continue
+		var vis := 1 if b.visible else 0
+		var en := 1 if (b.visible and not b.disabled) else 0
+		var c := b.global_position + b.size * 0.5
+		parts.append("%s:{x:%.1f,y:%.1f,v:%d,e:%d,w:%.1f}" % [String(k), c.x, c.y, vis, en, b.size.x])
+	JavaScriptBridge.eval("window._khShop={%s};" % ",".join(parts))
 
 
 func _on_tutorial(step: int) -> void:
@@ -587,24 +676,21 @@ func _on_message(text: String, kind: String) -> void:
 	# Don't echo the customer's request — the speech bubble already shows it.
 	if _order != null and text == _order.request_label(GameState.recipe_name(_order.recipe_id)):
 		return
-	_toast.text = text
-	_toast.add_theme_color_override("font_color", UITheme.BAD if kind == "error" else UITheme.GOOD)
-	_toast.modulate.a = 1.0
-	var tw := create_tween()
-	tw.tween_property(_toast, "modulate:a", 0.0, 0.4).set_delay(2.0)
+	if _toasts:
+		_toasts.push(text, kind)
 
 
 func _on_anvil(level: int) -> void:
 	_on_state_refresh()
-	FX.flash(Color(1, 0.85, 0.4, 0.45), 0.4)
-	FX.shake(6.0, 0.35)
-	FX.sparks(ANVIL_POS + Vector2(16, 8), _world)
-	FX.sparks(ANVIL_POS + Vector2(20, 4), _world)
-	FX.popup("ÖRS SV.%d!" % level, Vector2(140, 58), UITheme.GOLD)
+	# Mild flash — not a second text layer on the anvil.
+	FX.flash(Color(1, 0.85, 0.4, 0.28), 0.22)
+	FX.shake(5.0, 0.28)
+	FX.sparks(ANVIL_POS + Vector2(16, 8), _props)
+	FX.sparks(ANVIL_POS + Vector2(20, 4), _props)
 
 
-func _on_recipe_unlocked(id: String) -> void:
-	FX.popup("Açıldı: %s" % GameState.recipe_name(id), Vector2(150, 80), UITheme.GOOD)
+func _on_recipe_unlocked(_id: String) -> void:
+	# Announcement is queued via message_sent; don't add a second popup.
 	_on_state_refresh()
 
 
@@ -667,7 +753,7 @@ func _on_sell() -> void:
 	var result := GameState.sell_item(_order)
 	if bool(result.get("ok", false)):
 		AudioManager.play("coins")
-		FX.popup("+%d" % int(result.get("gold", 0)), Vector2(180, 110), UITheme.GOOD)
+		FX.popup("+%d" % int(result.get("gold", 0)), Vector2(_customer.position.x + 8, _customer.position.y - 4), UITheme.GOOD)
 		FX.shake(2.0, 0.12)
 		var q := String(result.get("quality", ""))
 		if q == Quality.IYI or q == Quality.MUKEMMEL:

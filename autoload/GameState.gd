@@ -374,7 +374,7 @@ func sell_item(order: Order) -> Dictionary:
 	EventBus.gold_changed.emit(gold)
 	EventBus.inventory_changed.emit()
 	EventBus.message_sent.emit(
-		"%s, %s işini %d altına aldı." % [order.customer_name, Quality.label(quality), price],
+		"%s: %s, +%d altın." % [order.customer_name, Quality.label(quality), price],
 		"ok"
 	)
 	_rebuild_unlocks(true)
@@ -438,13 +438,15 @@ func upgrade_anvil() -> bool:
 	anvil_level = int(nxt.get("level", anvil_level + 1))
 	EventBus.gold_changed.emit(gold)
 	EventBus.anvil_changed.emit(anvil_level)
-	_rebuild_unlocks(true)
+	# Announce the upgrade first so the celebration toast leads the queue;
+	# unlock lines follow one-at-a-time instead of stacking on the anvil.
 	EventBus.message_sent.emit(
-		"Örs Sv.%d (%s)! Pencere genişledi, ısı yavaş kaçar." % [
+		"Örs Sv.%d (%s)! Pencere genişledi." % [
 			anvil_level, String(nxt.get("name", "Örs"))
 		],
 		"ok"
 	)
+	_rebuild_unlocks(true)
 	save_game()
 	return true
 

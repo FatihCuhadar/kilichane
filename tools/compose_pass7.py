@@ -52,44 +52,71 @@ def outline(im, color=(24, 18, 16, 255)):
 
 
 def shop_anvil(level=1):
-    """32x32, strong silhouette and contrast."""
+    """32x32 steel anvil with tile-consistent shading and a 1px outline."""
     im = new(32, 32)
     if level == 1:
-        face = (168, 158, 146, 255)
-        mid = (96, 86, 80, 255)
-        dark = (42, 34, 32, 255)
-        ink = (14, 10, 8, 255)
-        shine = (210, 200, 184, 255)
+        face = (132, 128, 124, 255)
+        face_hi = (176, 170, 162, 255)
+        face_lo = (96, 90, 86, 255)
+        mid = (78, 72, 68, 255)
+        mid_hi = (110, 102, 96, 255)
+        dark = (36, 30, 28, 255)
+        ink = (10, 8, 7, 255)
+        gold = None
+    elif level == 2:
+        face = (90, 100, 114, 255)
+        face_hi = (118, 128, 144, 255)
+        face_lo = (62, 72, 86, 255)
+        mid = (48, 58, 74, 255)
+        mid_hi = (72, 86, 104, 255)
+        dark = (22, 28, 40, 255)
+        ink = (8, 10, 14, 255)
+        gold = (196, 150, 48, 255)
     else:
-        face = (168, 184, 204, 255)
-        mid = (62, 78, 102, 255)
-        dark = (28, 36, 52, 255)
-        ink = (10, 12, 18, 255)
-        shine = (230, 238, 248, 255)
-        gold = (220, 180, 64, 255)
+        face = (150, 132, 96, 255)
+        face_hi = (196, 176, 120, 255)
+        face_lo = (110, 92, 64, 255)
+        mid = (72, 56, 36, 255)
+        mid_hi = (110, 88, 52, 255)
+        dark = (36, 26, 16, 255)
+        ink = (12, 8, 6, 255)
+        gold = (220, 170, 48, 255)
+    # contact shadow
+    rect(im, 7, 29, 18, 2, (0, 0, 0, 80))
     # feet
     rect(im, 8, 24, 6, 6, dark)
     rect(im, 18, 24, 6, 6, dark)
+    hline(im, 8, 24, 6, mid)
+    hline(im, 18, 24, 6, mid)
     hline(im, 8, 29, 6, ink)
     hline(im, 18, 29, 6, ink)
-    # waist / body
+    # waist / body with left shade and right edge
     rect(im, 11, 16, 10, 9, mid)
     vline(im, 11, 16, 9, dark)
+    vline(im, 12, 16, 9, dark)
+    vline(im, 13, 17, 7, mid_hi)
     vline(im, 20, 16, 9, dark)
-    # face + horn
-    rect(im, 4, 8, 24, 8, mid)
-    rect(im, 5, 8, 22, 5, face)
-    hline(im, 5, 8, 22, shine)
-    # horn left, spike right
-    rect(im, 1, 9, 5, 4, mid)
-    rect(im, 1, 9, 4, 2, face)
-    px(im, 1, 9, shine)
-    rect(im, 27, 9, 4, 5, mid)
-    hline(im, 27, 9, 4, face)
-    if level >= 2:
+    # lip under the face
+    rect(im, 4, 13, 24, 4, mid)
+    hline(im, 4, 13, 24, face_lo)
+    # face: highlight, mid, underside
+    rect(im, 5, 8, 22, 6, face)
+    hline(im, 5, 8, 22, face_hi)
+    hline(im, 6, 9, 20, face_hi)
+    hline(im, 5, 13, 22, face_lo)
+    # horn left
+    rect(im, 1, 9, 5, 5, mid)
+    rect(im, 1, 9, 4, 3, face)
+    hline(im, 1, 9, 4, face_hi)
+    px(im, 1, 10, face_lo)
+    # heel / spike right
+    rect(im, 27, 9, 4, 6, mid)
+    rect(im, 27, 9, 4, 3, face)
+    hline(im, 27, 9, 4, face_hi)
+    if gold:
         hline(im, 11, 16, 10, gold)
-        hline(im, 11, 17, 10, (160, 120, 36, 255))
-        px(im, 16, 12, gold)
+        hline(im, 11, 17, 10, (140, 100, 28, 255))
+        px(im, 16, 11, gold)
     outline(im, ink)
     return im
 
@@ -105,8 +132,8 @@ def forge_anvil(level=1):
         ink = (16, 12, 10, 255)
         hole = (28, 22, 20, 255)
     else:
-        face = (160, 176, 200, 255)
-        hi = (228, 236, 248, 255)
+        face = (128, 140, 156, 255)
+        hi = (176, 186, 200, 255)
         mid = (52, 68, 92, 255)
         dark = (22, 28, 44, 255)
         ink = (8, 10, 16, 255)
