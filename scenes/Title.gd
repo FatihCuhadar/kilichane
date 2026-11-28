@@ -46,7 +46,7 @@ func _build_backdrop() -> void:
 	var anvil := Sprite2D.new()
 	anvil.texture = load("res://assets/game/anvil.png")
 	anvil.centered = false
-	anvil.position = Vector2(148, 52)
+	anvil.position = Vector2(138, 52)
 	anvil.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	world.add_child(anvil)
 	if ResourceLoader.exists("res://assets/fx/light_cookie.png"):
@@ -95,8 +95,8 @@ func _build_menu() -> void:
 
 	var panel := PanelContainer.new()
 	var pst := StyleBoxFlat.new()
-	pst.bg_color = Color(0.07, 0.04, 0.03, 0.94)
-	pst.border_color = Color(0.72, 0.55, 0.28)
+	pst.bg_color = UITheme.PANEL
+	pst.border_color = UITheme.PANEL_EDGE
 	pst.set_border_width_all(2)
 	pst.content_margin_left = 10
 	pst.content_margin_right = 10
@@ -148,7 +148,7 @@ func _build_menu() -> void:
 	menu.add_child(stg)
 
 	col.add_child(UITheme.label(
-		"Ücretsiz dilim  •  Godot 4.7  •  CC0",
+		"Ücretsiz dilim  •  Godot 4.7  •  CC0 + CC-BY",
 		9, Color(0.62, 0.56, 0.48), HORIZONTAL_ALIGNMENT_CENTER
 	))
 
@@ -179,7 +179,7 @@ func _logo_block() -> Control:
 	logo.add_theme_constant_override("shadow_outline_size", 2)
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wrap.add_child(logo)
-	var sub := UITheme.label("Demirci dükkânı", 9, UITheme.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	var sub := UITheme.label("Demirköprü Çarşısı", 9, UITheme.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 	sub.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	sub.offset_top = 22
 	sub.offset_bottom = 36

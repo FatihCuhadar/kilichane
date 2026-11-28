@@ -1,0 +1,11 @@
+Character Base (16x32px) Male & Female
+Author: zaphgames
+Source: https://opengameart.org/content/character-base-16x32px-male-female
+License: CC0 1.0 Universal (Public Domain Dedication)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Kılıçhane uses male_master_0.png and female_master_0.png (copies in
+assets/third_party/zaphgames_character_base/) as the body base for all
+16x32 characters. Clothing, hair, hats, helmets and the hammer were painted
+on top by tools/compose_pass11.py in the Endesga 32 palette. The derived
+sprites in assets/game/anim/ are released as CC0 as well.

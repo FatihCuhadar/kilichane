@@ -18,10 +18,10 @@ func _ready() -> void:
 	root.add_child(center)
 
 	var panel := Panel.new()
-	panel.custom_minimum_size = Vector2(260, 148)
+	panel.custom_minimum_size = Vector2(260, 158)
 	var pstyle := StyleBoxFlat.new()
-	pstyle.bg_color = Color(0.10, 0.07, 0.05, 0.97)
-	pstyle.border_color = Color(0.85, 0.62, 0.28)
+	pstyle.bg_color = UITheme.PANEL
+	pstyle.border_color = UITheme.PANEL_EDGE
 	pstyle.set_border_width_all(2)
 	pstyle.content_margin_left = 10
 	pstyle.content_margin_right = 10
@@ -44,6 +44,7 @@ func _ready() -> void:
 	var net_c := UITheme.GOOD if net >= 0 else UITheme.BAD
 	v.add_child(UITheme.label("Net: %s%d" % ["+" if net >= 0 else "", net], 9, net_c, HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(UITheme.label("Ortalama kalite çarpanı: %s" % str(s.get("average", "—")), 9, UITheme.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(UITheme.label("İtibar: %d  •  %s" % [GameState.reputation, String(GameState.chapter_data().get("title", "Usta İşareti"))], 9, UITheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	var cost := int(s.get("anvil_cost", -1))
 	if cost >= 0:
 		var left: int = cost - GameState.gold
@@ -59,7 +60,7 @@ func _ready() -> void:
 		v.add_child(UITheme.label("Yeni tarifler: %s" % ", ".join(names), 9, UITheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 
 	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 20)
+	spacer.custom_minimum_size = Vector2(0, 18)
 	v.add_child(spacer)
 
 	var btn := UITheme.button("Yeni güne başla", Vector2(140, 16), 9)

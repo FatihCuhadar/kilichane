@@ -27,6 +27,17 @@ var selected_recipe: String = "short_sword"
 var tutorial_step: int = 0
 var unlocked: Dictionary = {}
 var newly_unlocked: Array = []
+## Story: current chapter (1-5, 6 = epilogue), last chapter card shown.
+var chapter: int = 1
+var chapter_seen: int = 0
+var story: Dictionary = {}
+## Per-recipe sale counts and visit memory of each named customer.
+var sold: Dictionary = {}
+var visits: Dictionary = {}
+## One piece of every recipe type sold so far, shown on the counter.
+var showcase: Array = []
+## Last finished pieces (newest last) — they fill the weapon rack.
+var forged_log: Array = []
 
 
 func _ready() -> void:
@@ -43,6 +54,9 @@ func reload_data() -> void:
 	var up: Variant = _load_json("res://data/upgrades.json")
 	if typeof(up) == TYPE_DICTIONARY:
 		anvil_tiers = up.get("anvil", [])
+	var st: Variant = _load_json("res://data/story.json")
+	if typeof(st) == TYPE_DICTIONARY:
+		story = st
 
 
 func reset_run() -> void:
@@ -62,6 +76,12 @@ func reset_run() -> void:
 	selected_recipe = "short_sword"
 	tutorial_step = 0
 	newly_unlocked.clear()
+	chapter = 1
+	chapter_seen = 0
+	sold.clear()
+	visits.clear()
+	showcase.clear()
+	forged_log.clear()
 	_rebuild_unlocks(false)
 	EventBus.gold_changed.emit(gold)
 	EventBus.inventory_changed.emit()
@@ -297,6 +317,21 @@ func can_buy_iron() -> bool:
 	return can_buy("iron")
 
 
+## True when the player holds the piece or can still buy what it needs.
+func can_afford_recipe(recipe_id: String) -> bool:
+	if has_item(recipe_id):
+		return true
+	var inputs: Dictionary = recipe(recipe_id).get("inputs", {})
+	var cost := 0
+	for k in inputs.keys():
+		var missing := maxi(int(inputs[k]) - int(materials.get(k, 0)), 0)
+		if String(k) == "steel":
+			cost += missing * (2 * material_price("iron") + material_price("coal"))
+		else:
+			cost += missing * material_price(String(k))
+	return cost <= gold
+
+
 func can_forge(recipe_id: String) -> bool:
 	if not is_unlocked(recipe_id):
 		return false
@@ -338,6 +373,9 @@ func finish_forge(recipe_id: String, scores: Array) -> Dictionary:
 		save_game()
 		return result
 	stock.append({"recipe_id": recipe_id, "quality": quality})
+	forged_log.append(recipe_id)
+	while forged_log.size() > 8:
+		forged_log.pop_front()
 	EventBus.inventory_changed.emit()
 	EventBus.message_sent.emit(
 		"%s dövüldü — %s." % [recipe_name(recipe_id), Quality.label(quality)],
@@ -367,18 +405,28 @@ func sell_item(order: Order) -> Dictionary:
 	stock.erase(item)
 	gold += price
 	sales_count += 1
-	reputation += Economy.reputation_gain(quality)
+	var rep_gain := Economy.reputation_gain(quality)
+	reputation += rep_gain
+	sold[order.recipe_id] = int(sold.get(order.recipe_id, 0)) + 1
+	if not showcase.has(order.recipe_id):
+		showcase.append(order.recipe_id)
+	visits[order.customer_name] = {
+		"n": int(visits.get(order.customer_name, {}).get("n", 0)) + 1,
+		"q": quality,
+	}
 	day_income += price
 	day_qualities.append(quality)
 	customers_today += 1
 	EventBus.gold_changed.emit(gold)
 	EventBus.inventory_changed.emit()
+	var rep_txt := "  İtibar +%d" % rep_gain if rep_gain > 0 else ""
 	EventBus.message_sent.emit(
-		"%s: %s, +%d altın." % [order.customer_name, Quality.label(quality), price],
+		"%s: %s, +%d altın.%s" % [order.customer_name, Quality.label(quality), price, rep_txt],
 		"ok"
 	)
 	_rebuild_unlocks(true)
 	advance_tutorial(4)
+	check_story()
 	save_game()
 	return {"ok": true, "gold": price, "quality": quality, "day_done": customers_today >= customers_per_day}
 
@@ -447,6 +495,7 @@ func upgrade_anvil() -> bool:
 		"ok"
 	)
 	_rebuild_unlocks(true)
+	check_story()
 	save_game()
 	return true
 
@@ -457,6 +506,85 @@ func select_recipe(id: String) -> void:
 	selected_recipe = id
 	EventBus.recipe_selected.emit(id)
 
+
+
+# ------------------------------------------------------------------ story ---
+func chapter_data(ch: int = -1) -> Dictionary:
+	var c := chapter if ch < 0 else ch
+	for d in story.get("chapters", []):
+		if int(d.get("id", 0)) == c:
+			return d
+	return {}
+
+
+func chapter_count() -> int:
+	return (story.get("chapters", []) as Array).size()
+
+
+func _story_cond(cond: Variant) -> bool:
+	if typeof(cond) != TYPE_DICTIONARY:
+		return false
+	var d: Dictionary = cond
+	match String(d.get("type", "")):
+		"sales":
+			return sales_count >= int(d.get("count", 0))
+		"anvil":
+			return anvil_level >= int(d.get("level", 1))
+		"reputation":
+			return reputation >= int(d.get("value", 0))
+		"sold":
+			return int(sold.get(String(d.get("id", "")), 0)) >= int(d.get("count", 1))
+		"and":
+			for sub in d.get("all", []):
+				if not _story_cond(sub):
+					return false
+			return true
+	return false
+
+
+## Advance through every chapter whose goal is met (one save, one signal).
+func check_story() -> void:
+	var moved := false
+	while chapter <= chapter_count():
+		var d := chapter_data()
+		if d.is_empty() or not _story_cond(d.get("check", {})):
+			break
+		chapter += 1
+		moved = true
+	if moved:
+		EventBus.chapter_changed.emit(chapter)
+
+
+func chapter_goal_text() -> String:
+	if chapter > chapter_count():
+		return "Usta İşareti senin. Demirköprü'nün ustası Nesli."
+	var d := chapter_data()
+	return "Bölüm %d: %s · Hedef: %s" % [chapter, String(d.get("title", "")), String(d.get("goal", ""))]
+
+
+## A short line from a returning customer, or "" on a first visit.
+func returning_line(customer: String) -> String:
+	var v: Dictionary = visits.get(customer, {})
+	if int(v.get("n", 0)) <= 0:
+		return ""
+	var pool: Dictionary = story.get("returning", {}).get(customer, {})
+	if pool.is_empty():
+		return ""
+	var q := String(v.get("q", ""))
+	var key := "normal"
+	if q == Quality.IYI or q == Quality.MUKEMMEL:
+		key = "good"
+	elif q == Quality.KOTU:
+		key = "bad"
+	var lines: Array = pool.get(key, pool.get("normal", []))
+	if lines.is_empty():
+		return ""
+	return String(lines[(int(v.get("n", 1)) - 1) % lines.size()])
+
+
+func mark_chapter_seen() -> void:
+	chapter_seen = chapter
+	save_game()
 
 
 func has_save() -> bool:
@@ -489,6 +617,12 @@ func save_game() -> void:
 		"selected_recipe": selected_recipe,
 		"tutorial_step": tutorial_step,
 		"unlocked": unlocked.duplicate(),
+		"chapter": chapter,
+		"chapter_seen": chapter_seen,
+		"sold": sold.duplicate(),
+		"visits": visits.duplicate(true),
+		"showcase": showcase.duplicate(),
+		"forged_log": forged_log.duplicate(),
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
@@ -538,6 +672,29 @@ func load_game() -> bool:
 	if typeof(un) == TYPE_DICTIONARY:
 		for k in un.keys():
 			unlocked[String(k)] = bool(un[k])
+	chapter = int(data.get("chapter", 1))
+	chapter_seen = int(data.get("chapter_seen", chapter))
+	sold.clear()
+	var so: Variant = data.get("sold", {})
+	if typeof(so) == TYPE_DICTIONARY:
+		for k in so.keys():
+			sold[String(k)] = int(so[k])
+	visits.clear()
+	var vi: Variant = data.get("visits", {})
+	if typeof(vi) == TYPE_DICTIONARY:
+		for k in vi.keys():
+			if typeof(vi[k]) == TYPE_DICTIONARY:
+				visits[String(k)] = {"n": int(vi[k].get("n", 0)), "q": String(vi[k].get("q", ""))}
+	showcase.clear()
+	var sc: Variant = data.get("showcase", [])
+	if typeof(sc) == TYPE_ARRAY:
+		for id in sc:
+			showcase.append(String(id))
+	forged_log.clear()
+	var fl: Variant = data.get("forged_log", [])
+	if typeof(fl) == TYPE_ARRAY:
+		for id in fl:
+			forged_log.append(String(id))
 	_rebuild_unlocks(false)
 	EventBus.gold_changed.emit(gold)
 	EventBus.inventory_changed.emit()

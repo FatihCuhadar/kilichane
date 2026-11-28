@@ -1,0 +1,6 @@
+Endesga 32 palette
+Author: ENDESGA
+Source: https://lospec.com/palette-list/endesga-32
+The palette is a list of 32 colours, free to use. Credit given out of courtesy.
+All game art in assets/game and assets/ui is locked to these 32 colours
+(tools/e32.py, checked by tools/compose_pass11.py lock).

@@ -18,8 +18,8 @@ func _ready() -> void:
 	visible = false
 	clip_contents = true
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.07, 0.04, 0.03, 0.94)
-	st.border_color = Color(0.72, 0.55, 0.28)
+	st.bg_color = UITheme.PANEL
+	st.border_color = UITheme.PANEL_EDGE
 	st.set_border_width_all(1)
 	st.content_margin_left = 6
 	st.content_margin_right = 6
@@ -58,14 +58,19 @@ func _show_next() -> void:
 	var item: Dictionary = _queue.pop_front()
 	var kind := String(item.get("kind", "ok"))
 	_label.text = String(item.get("text", ""))
-	_label.add_theme_color_override("font_color", UITheme.BAD if kind == "error" else UITheme.GOOD)
+	var col := UITheme.GOOD
+	if kind == "error":
+		col = UITheme.BAD
+	elif kind == "story":
+		col = UITheme.CREAM
+	_label.add_theme_color_override("font_color", col)
 	_fit_panel()
 	modulate.a = 1.0
 	visible = true
 	if _tween:
 		_tween.kill()
 	_tween = create_tween()
-	_tween.tween_interval(SHOW_SECS)
+	_tween.tween_interval(SHOW_SECS + (0.8 if kind == "story" else 0.0))
 	_tween.tween_property(self, "modulate:a", 0.0, FADE_SECS)
 	_tween.tween_callback(_show_next)
 

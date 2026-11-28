@@ -12,6 +12,8 @@ func _ready() -> void:
 	_test_economy()
 	_test_orders()
 	_test_gamestate_loop()
+	_test_story()
+	_test_art()
 	print("---")
 	print("Geçen: %d  Kalan hata: %d" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
@@ -135,3 +137,66 @@ func _test_gamestate_loop() -> void:
 	_ok("Sv.2 fire daha düşük", float(l2.get("waste", 1)) < float(l1.get("waste", 0)))
 	_ok("örs 2 mızrağı açar", GameState.is_unlocked("spear"))
 	_ok("yatağan hâlâ kilitli", not GameState.is_unlocked("yatagan"))
+
+
+func _sell_one(name: String, id: String = "short_sword", q: String = Quality.IYI) -> Dictionary:
+	GameState.stock.append({"recipe_id": id, "quality": q})
+	var o := Order.new()
+	o.customer_name = name
+	o.recipe_id = id
+	return GameState.sell_item(o)
+
+
+func _test_story() -> void:
+	print("Hikâye ve itibar")
+	GameState.reset_run()
+	_ok("5 bölüm yüklendi", GameState.chapter_count() == 5, str(GameState.chapter_count()))
+	_ok("bölüm 1 Soğuk Örs", GameState.chapter == 1 and String(GameState.chapter_data().get("title", "")) == "Soğuk Örs")
+	_ok("ilk ziyarette hikâye satırı yok", GameState.returning_line("Alparslan") == "")
+	var rep0 := GameState.reputation
+	_sell_one("Alparslan")
+	_ok("iyi iş itibar +1", GameState.reputation == rep0 + 1, str(GameState.reputation))
+	_ok("dönen savaşçı satırı var", GameState.returning_line("Alparslan") != "")
+	_ok("tezgâh vitrini kısa kılıç", GameState.showcase == ["short_sword"], str(GameState.showcase))
+	GameState.materials["iron"] = 2
+	GameState.finish_forge("short_sword", [0.9, 0.9, 0.9, 0.9])
+	_ok("askı kaydı büyür", GameState.forged_log.size() >= 1 or GameState.stock.is_empty())
+	for n in ["Turgut", "Leyla", "Baybars"]:
+		_sell_one(n)
+	_ok("4 teslimde bölüm 2", GameState.chapter == 2, str(GameState.chapter))
+	_ok("bölüm 2 Çarşı Sözü", String(GameState.chapter_data().get("title", "")) == "Çarşı Sözü")
+	GameState.gold = 60
+	GameState.upgrade_anvil()
+	_ok("Sv.2 ile bölüm 3", GameState.chapter == 3, str(GameState.chapter))
+	_sell_one("Selcan", "copper_dagger", Quality.KOTU)
+	_ok("bakır hançerle bölüm 4", GameState.chapter == 4, str(GameState.chapter))
+	_ok("kötü iş satırı 'bad' havuzundan", GameState.returning_line("Selcan").find("daha iyisini") >= 0, GameState.returning_line("Selcan"))
+	GameState.mark_chapter_seen()
+	GameState.save_game()
+	var ch := GameState.chapter
+	var vis: Dictionary = GameState.visits.duplicate(true)
+	var shown: Array = GameState.showcase.duplicate()
+	var flog: Array = GameState.forged_log.duplicate()
+	var rep := GameState.reputation
+	GameState.reset_run()
+	_ok("kayıt yükle", GameState.load_game())
+	_ok("bölüm kayıttan döner", GameState.chapter == ch and GameState.chapter_seen == ch)
+	_ok("ziyaretler kayıttan döner", GameState.visits == vis, str(GameState.visits))
+	_ok("vitrin kayıttan döner", GameState.showcase == shown)
+	_ok("askı kaydı kayıttan döner", GameState.forged_log == flog, str(GameState.forged_log))
+	_ok("itibar kayıttan döner", GameState.reputation == rep)
+	_ok("hedef metni bölüm 4", GameState.chapter_goal_text().begins_with("Bölüm 4"))
+	GameState.reset_run()
+	GameState.delete_save()
+
+
+func _test_art() -> void:
+	print("Piksel sanat")
+	for k in ["smith", "merchant", "cust_alparslan", "cust_turgut", "cust_leyla", "cust_baybars", "cust_selcan", "cust_gokhan"]:
+		var t: Texture2D = load("res://assets/game/anim/%s_idle.png" % k)
+		_ok("%s 16×32" % k, t != null and t.get_width() == 16 and t.get_height() == 32)
+	for a in ["anvil", "anvil_lv2", "anvil_lv3"]:
+		var t2: Texture2D = load("res://assets/game/%s.png" % a)
+		_ok("%s 48×32" % a, t2 != null and t2.get_size() == Vector2(48, 32))
+	var bg: Texture2D = load("res://assets/game/shop_bg.png")
+	_ok("dükkân zemini 320×180", bg != null and bg.get_size() == Vector2(320, 180))

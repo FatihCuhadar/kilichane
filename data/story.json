@@ -1,0 +1,96 @@
+{
+  "hero": "Nesli",
+  "place": "Demirköprü Çarşısı",
+  "rival": "Usta Cihan",
+  "chapters": [
+    {
+      "id": 1,
+      "title": "Soğuk Örs",
+      "lines": [
+        "Nesli: Babamın örsü soğumuş. Ateşi ben yakarım.",
+        "Halil: Demirköprü Çarşısı kılıççı bekliyor, usta."
+      ],
+      "goal": "4 iş teslim et",
+      "check": {"type": "sales", "count": 4}
+    },
+    {
+      "id": 2,
+      "title": "Çarşı Sözü",
+      "lines": [
+        "Halil: Çarşıda Nesli'nin kılıcı konuşuluyor.",
+        "Nesli: Usta Cihan gülsün. Örsü güçlendirme vakti."
+      ],
+      "goal": "Örsü Sv.2'ye yükselt",
+      "check": {"type": "anvil", "level": 2}
+    },
+    {
+      "id": 3,
+      "title": "Bakır Ateşi",
+      "lines": [
+        "Halil: Güneyden bakır geldi. Cihan kapmadan al!",
+        "Nesli: Bakır hançer kızıl ateşte dövülür."
+      ],
+      "goal": "Bakır Hançer teslim et",
+      "check": {"type": "sold", "id": "copper_dagger", "count": 1}
+    },
+    {
+      "id": 4,
+      "title": "Sefer Çağrısı",
+      "lines": [
+        "Alparslan: Bey sefere çıkıyor, sağlam çelik ister.",
+        "Nesli: Çelik örs, iyi bir ad. Cihan'ı geçeceğiz."
+      ],
+      "goal": "Örs Sv.3 ve itibar 5",
+      "check": {"type": "and", "all": [{"type": "anvil", "level": 3}, {"type": "reputation", "value": 5}]}
+    },
+    {
+      "id": 5,
+      "title": "Usta İşareti",
+      "lines": [
+        "Halil: Sefer mızrağını döven, loncadan işaret alır.",
+        "Nesli: O işaret bu dükkânın kapısına asılacak."
+      ],
+      "goal": "Sefer Mızrağı teslim et",
+      "check": {"type": "sold", "id": "expedition_spear", "count": 1}
+    }
+  ],
+  "ending": {
+    "title": "Usta İşareti",
+    "lines": [
+      "Lonca: Demirköprü'nün ustası artık Nesli'dir.",
+      "Halil: Usta Cihan bile başını eğdi."
+    ]
+  },
+  "returning": {
+    "Alparslan": {
+      "good": ["Geçen kılıç akında tuttu. Yine geldim.", "Sipahiler senin işini soruyor."],
+      "bad": ["Geçen iş çabuk köreldi. Bu sefer dikkat."],
+      "normal": ["Cihan'ın kılıcı ilk akında çatladı."]
+    },
+    "Turgut": {
+      "good": ["Akıncılar senin bıçağını övüyor.", "Sınır boyunda adın duyuldu."],
+      "bad": ["Geçen bıçak kınında paslandı, usta."],
+      "normal": ["Yol uzun, demir sağlam olmalı."]
+    },
+    "Leyla": {
+      "good": ["Kale kapısında senin işini taşıyorum.", "Muhafızlar Cihan'ı bırakıp sana geliyor."],
+      "bad": ["Kalkanım yine yamuldu. Bu kez özen göster."],
+      "normal": ["Gece nöbeti soğuk; çelik sıcak olsun."]
+    },
+    "Baybars": {
+      "good": ["Meydanda seninkiyle kazandım!", "Cengâverler örsünün sesini duyuyor."],
+      "bad": ["Geçen iş çabuk kırıldı. Gururum incindi."],
+      "normal": ["Cihan bana ucuz demir sattı. Bir daha olmaz."]
+    },
+    "Selcan": {
+      "good": ["Ok gibi keskin! Yine sende dövdüreceğim.", "Bacılar sana selam yolladı."],
+      "bad": ["Bu kez daha iyisini bekliyorum, usta."],
+      "normal": ["Çarşıda herkes Nesli'yi konuşuyor."]
+    },
+    "Gökhan": {
+      "good": ["Yolda kurtlara karşı işime yaradı.", "Uzak kervanlar adını taşıyor."],
+      "bad": ["Kervanda biri güldü işine. Düzelt bunu."],
+      "normal": ["Demirköprü'den geçen her yolcu sana uğrar."]
+    }
+  }
+}

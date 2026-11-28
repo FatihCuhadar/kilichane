@@ -7,17 +7,19 @@ var _btn_tex: Texture2D
 var _btn_disabled_tex: Texture2D
 var _panel_tex: Texture2D
 
-const GOLD := Color(0.93, 0.78, 0.38)
-const GOLD_DIM := Color(0.75, 0.62, 0.32)
-const CREAM := Color(0.93, 0.88, 0.78)
-const MUTED := Color(0.70, 0.62, 0.52)
-const INK := Color(0.12, 0.08, 0.05)
-const PANEL := Color(0.14, 0.09, 0.07, 0.94)
-const PANEL_EDGE := Color(0.72, 0.55, 0.28)
-const GOOD := Color(0.70, 0.90, 0.45)
-const BAD := Color(0.95, 0.42, 0.32)
-const BG := Color(0.08, 0.05, 0.04)
-const DISABLED_INK := Color(0.22, 0.18, 0.14)
+const GOLD := Color("feae34")
+const GOLD_DIM := Color("e4a672")
+const CREAM := Color("ead4aa")
+const MUTED := Color("c28569")
+const INK := Color("181425")
+const PANEL := Color("181425")
+const PANEL_EDGE := Color("b86f50")
+const PANEL_EDGE_DIM := Color("733e39")
+const SKY := Color("8b9bb4")
+const GOOD := Color("63c74d")
+const BAD := Color("e43b44")
+const BG := Color("181425")
+const DISABLED_INK := Color("3a4466")
 
 
 func _ready() -> void:

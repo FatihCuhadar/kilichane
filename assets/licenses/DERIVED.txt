@@ -1,1 +1,17 @@
-furnace_fire.png and furnace_top.png are recolors of Kenney Tiny Dungeon tiles 019 and 007 (CC0 1.0). shop_bg.png is a composition of Kenney Tiny Dungeon and Tiny Town tiles (CC0 1.0).
+Derived / generated art (Pass 11)
+
+- assets/game/anim/*.png — 16x32 characters (Nesli the smith, merchant Halil,
+  six warriors). Body base: zaphgames "Character Base (16x32px)" (CC0).
+  Clothing, hair, hats, helmets, hammer painted by tools/compose_pass11.py. CC0.
+- assets/game/anvil.png, anvil_lv2.png, anvil_lv3.png, forge_anvil.png,
+  forge_anvil_lv2.png, forge_anvil_lv3.png — LPC Blacksmith anvils by
+  bluecarrot16 (CC-BY 3.0), recoloured to Endesga 32. Attribution required.
+- assets/game/shop_bg.png — rebuilt tile by tile on the 16 px grid
+  (tools/compose_pass11.py): original plank floor, stone walls, hearth and
+  counter, plus Kenney Tiny Dungeon / Tiny Town props (CC0), Endesga 32. CC0.
+- assets/game/forge_bg.png, weapon_rack.png, assets/ui/icon_rep.png —
+  original pixels drawn by tools/compose_pass11.py. CC0.
+- All other assets/game and assets/ui PNGs (Kenney CC0 tiles, Kenney UI Pack
+  buttons, original icons) were quantised to Endesga 32 (nearest colour).
+- furnace_fire.png and furnace_top.png are recolors of Kenney Tiny Dungeon
+  tiles 019 and 007 (CC0 1.0).

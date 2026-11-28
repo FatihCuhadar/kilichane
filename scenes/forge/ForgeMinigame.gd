@@ -111,14 +111,16 @@ func _build() -> void:
 
 	var anvil := Sprite2D.new()
 	var apath := "res://assets/game/forge_anvil.png"
-	if GameState.anvil_level >= 2 and ResourceLoader.exists("res://assets/game/forge_anvil_lv2.png"):
+	if GameState.anvil_level >= 3 and ResourceLoader.exists("res://assets/game/forge_anvil_lv3.png"):
+		apath = "res://assets/game/forge_anvil_lv3.png"
+	elif GameState.anvil_level >= 2 and ResourceLoader.exists("res://assets/game/forge_anvil_lv2.png"):
 		apath = "res://assets/game/forge_anvil_lv2.png"
 	elif not ResourceLoader.exists(apath):
 		apath = "res://assets/game/anvil.png"
 	anvil.texture = load(apath)
 	anvil.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	anvil.centered = true
-	anvil.position = Vector2(0, 18)
+	anvil.position = Vector2(0, 14)
 	_stage.add_child(anvil)
 
 	# Soft pool glow under the blade (additive).
@@ -134,17 +136,15 @@ func _build() -> void:
 	_glow.material = add_mat
 	_stage.add_child(_glow)
 
-	# Workpiece: sword at a slight angle, resting on the anvil face/horn.
+	# Workpiece lies flat on the anvil face — no rotation, 1:1 pixels.
 	_work = Node2D.new()
-	_work.position = Vector2(-2, 2)
-	_work.rotation = -0.28
+	_work.position = Vector2(-4, -4)
 	_stage.add_child(_work)
 
 	_glow_add = Sprite2D.new()
 	_glow_add.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_glow_add.centered = true
 	_glow_add.position = Vector2.ZERO
-	_glow_add.scale = Vector2(1.35, 1.45)
 	var add_mat2 := CanvasItemMaterial.new()
 	add_mat2.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_glow_add.material = add_mat2
@@ -155,13 +155,11 @@ func _build() -> void:
 	_blade.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_blade.centered = true
 	_blade.position = Vector2.ZERO
-	_blade.scale = Vector2(1.25, 1.25)
 	_work.add_child(_blade)
 	_hilt = Sprite2D.new()
 	_hilt.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_hilt.centered = true
 	_hilt.position = Vector2.ZERO
-	_hilt.scale = Vector2(1.25, 1.25)
 	_work.add_child(_hilt)
 
 	_hammer = Sprite2D.new()
@@ -170,8 +168,8 @@ func _build() -> void:
 	_hammer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_hammer.centered = true
 	_hammer.offset = Vector2(0, 14)
-	_hammer.position = Vector2(44, -22)
-	_hammer.scale = Vector2(1.4, 1.4)
+	_hammer.position = Vector2(50, -30)
+	_hammer.scale = Vector2(2, 2)
 	_hammer.rotation = HAMMER_REST
 	_stage.add_child(_hammer)
 
@@ -182,8 +180,8 @@ func _build() -> void:
 
 	# Judgement rises from the hit point, never over the title / hit counter.
 	_popup = UITheme.label("", 9, UITheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_popup.position = Vector2(-32, -10)
-	_popup.size = Vector2(80, 12)
+	_popup.position = Vector2(-40, -32)
+	_popup.size = Vector2(72, 12)
 	_popup.z_index = 25
 	_popup.modulate.a = 0.0
 	_stage.add_child(_popup)
@@ -210,8 +208,8 @@ func _build() -> void:
 	rplate.position = Vector2(40, 26)
 	rplate.size = Vector2(240, 16)
 	var rs := StyleBoxFlat.new()
-	rs.bg_color = Color(0.06, 0.04, 0.03, 0.92)
-	rs.border_color = Color(0.85, 0.62, 0.28)
+	rs.bg_color = UITheme.PANEL
+	rs.border_color = UITheme.PANEL_EDGE
 	rs.set_border_width_all(1)
 	rplate.add_theme_stylebox_override("panel", rs)
 	hud.add_child(rplate)
@@ -229,8 +227,8 @@ func _build() -> void:
 	dock.size = Vector2(320, 64)
 	dock.mouse_filter = Control.MOUSE_FILTER_STOP
 	var ds := StyleBoxFlat.new()
-	ds.bg_color = Color(0.08, 0.05, 0.04, 0.96)
-	ds.border_color = Color(0.45, 0.32, 0.16)
+	ds.bg_color = UITheme.PANEL
+	ds.border_color = UITheme.PANEL_EDGE_DIM
 	ds.border_width_top = 1
 	dock.add_theme_stylebox_override("panel", ds)
 	hud.add_child(dock)
@@ -250,7 +248,7 @@ func _build() -> void:
 	_heat_track.add_child(_heat_fill)
 	var sweet := ColorRect.new()
 	sweet.name = "Sweet"
-	sweet.color = Color(0.30, 0.75, 0.30, 0.45)
+	sweet.color = Color("265c42")
 	_heat_track.add_child(sweet)
 	_heat_track.move_child(sweet, 0)
 	_heat_track.resized.connect(_layout_heat)
@@ -265,7 +263,7 @@ func _build() -> void:
 	_track = _pixel_track(12)
 	rhythm_row.add_child(_track)
 	_window_rect = ColorRect.new()
-	_window_rect.color = Color(0.28, 0.72, 0.28, 0.75)
+	_window_rect.color = Color("3e8948")
 	_track.add_child(_window_rect)
 	for i in range(5):
 		var tr := ColorRect.new()
@@ -275,12 +273,12 @@ func _build() -> void:
 		_track.add_child(tr)
 		_trail_rects.append(tr)
 	_marker_rect = ColorRect.new()
-	_marker_rect.color = Color(1.0, 0.95, 0.7)
+	_marker_rect.color = Color("fee761")
 	_marker_rect.size = Vector2(3, 12)
 	_track.add_child(_marker_rect)
 	_track.resized.connect(_layout_window)
 
-	_note = UITheme.label("", 9, Color(0.95, 0.85, 0.6), HORIZONTAL_ALIGNMENT_CENTER)
+	_note = UITheme.label("", 9, UITheme.CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 	_note.custom_minimum_size = Vector2(0, 10)
 	meter.add_child(_note)
 
@@ -300,8 +298,8 @@ func _build() -> void:
 func _pixel_track(h: int) -> Control:
 	var wrap := Panel.new()
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.06, 0.04, 0.03)
-	st.border_color = Color(0.42, 0.30, 0.16)
+	st.bg_color = UITheme.PANEL
+	st.border_color = UITheme.PANEL_EDGE_DIM
 	st.set_border_width_all(1)
 	wrap.add_theme_stylebox_override("panel", st)
 	wrap.custom_minimum_size = Vector2(0, h)
@@ -367,8 +365,8 @@ func _process(delta: float) -> void:
 		_shake_time -= delta
 		var k := maxf(_shake_time, 0.0)
 		_stage.position = _stage_origin + Vector2(
-			randf_range(-_shake_amp, _shake_amp) * k * 8.0,
-			randf_range(-_shake_amp, _shake_amp) * k * 8.0
+			roundf(randf_range(-_shake_amp, _shake_amp) * k * 8.0),
+			roundf(randf_range(-_shake_amp, _shake_amp) * k * 8.0)
 		)
 		if _shake_time <= 0.0:
 			_stage.position = _stage_origin
@@ -484,14 +482,16 @@ func _on_swing_done() -> void:
 
 
 func _zoom_punch(amount: float) -> void:
+	# Integer-pixel jolt instead of a scale punch (no fractional scaling).
+	var d := 2.0 if amount >= 1.1 else 1.0
 	var tw := create_tween()
-	tw.tween_property(_stage, "scale", Vector2(amount, amount), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_stage, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_stage, "position", _stage_origin + Vector2(0, d), 0.05)
+	tw.tween_property(_stage, "position", _stage_origin, 0.12)
 
 
 func _show_judgement(note: String, score: float) -> void:
 	var label := note
-	var col := Color(0.95, 0.85, 0.6)
+	var col := UITheme.CREAM
 	if note == "Tam isabet":
 		label = "Mükemmel"
 		col = UITheme.GOLD
@@ -499,23 +499,23 @@ func _show_judgement(note: String, score: float) -> void:
 		label = "İyi"
 		col = UITheme.GOOD
 	elif note == "Erken":
-		col = Color(0.95, 0.75, 0.40)
+		col = Color("e4a672")
 	elif note == "Geç":
-		col = Color(0.95, 0.55, 0.30)
+		col = Color("f77622")
 	elif note == "Soğuk":
-		col = Color(0.55, 0.7, 0.95)
+		col = Color("0099db")
 	elif note == "Fazla kızgın":
 		col = UITheme.BAD
 	_popup.text = "%s  %.0f%%" % [label, score * 100.0]
 	_popup.add_theme_color_override("font_color", col)
 	# Start just above the blade / anvil face and rise.
 	# Rise just above the blade / hit point — stay clear of "Vuruş n/n".
-	_popup.position = Vector2(-32, -10)
+	_popup.position = Vector2(-40, -32)
 	_popup.modulate.a = 1.0
 	if _popup_tween:
 		_popup_tween.kill()
 	_popup_tween = create_tween()
-	_popup_tween.tween_property(_popup, "position:y", -26.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_popup_tween.tween_property(_popup, "position:y", -42.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_popup_tween.parallel().tween_property(_popup, "modulate:a", 0.0, 0.55).set_delay(0.22)
 
 
@@ -535,8 +535,12 @@ func _finish() -> void:
 	(_result_box.get_meta("plate") as CanvasItem).visible = true
 	# Don't let the last judgement or hit counter sit on the plate.
 	_hit_label.visible = false
+	_last_note = ""
+	_note.text = ""  # keep the row (no layout jump), just empty
 	_popup.visible = false
 	_popup.modulate.a = 0.0
+	if _hammer != null:
+		_hammer.visible = false  # keep the rested hammer off the result plate
 	if _popup_tween:
 		_popup_tween.kill()
 	if bool(result.get("wasted", false)):
@@ -606,14 +610,13 @@ func _refresh_meters() -> void:
 	var hc := _heat_color(_heat)
 	var glow_a := clampf((_heat - 0.18) * 1.35, 0.0, 1.0)
 	if _glow:
-		_glow.modulate = Color(hc.r, hc.g, hc.b, glow_a * 0.7)
+		_glow.modulate = Color(hc.r, hc.g, hc.b, glow_a * 0.28)
 		_glow.scale = Vector2(1.4 + _heat * 0.9, 0.7 + _heat * 0.5)
 	if _glow_add:
 		_glow_add.modulate = Color(hc.r, hc.g, hc.b, glow_a)
-		_glow_add.scale = Vector2(1.30 + _heat * 0.15, 1.40 + _heat * 0.2)
 	var sweet: Array = _cfg.get("heat_sweet", [0.40, 0.85])
 	var in_sweet := _heat >= float(sweet[0]) and _heat <= float(sweet[1])
-	_heat_fill.color = Color(0.95, 0.55, 0.15) if in_sweet else Color(0.50, 0.42, 0.70) if _heat < float(sweet[0]) else Color(0.92, 0.20, 0.14)
+	_heat_fill.color = Color("f77622") if in_sweet else Color("5a6988") if _heat < float(sweet[0]) else Color("e43b44")
 	_layout_heat()
 	_heat_label.text = "%d%%%s" % [int(round(_heat * 100.0)), " • tatlı" if in_sweet else ""]
 	_layout_window()

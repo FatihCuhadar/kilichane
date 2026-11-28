@@ -1,6 +1,8 @@
 class_name Walker
 extends Node2D
-## Tiny 16×16 character with walk frames, optional hammer, and a 1px bob.
+## 16×32 character with walk frames and optional hammer swing.
+## position is the 16×16 footprint: feet land on position.y + 15 for any
+## frame height (16×32 frames carry their feet on row 28).
 
 signal arrived
 
@@ -26,12 +28,33 @@ func setup(idle: Texture2D, walk_frames: Array, hammer_frames: Array = []) -> vo
 	sprite.centered = false
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(sprite)
+	_place_sprite()
 	emote = Sprite2D.new()
 	emote.centered = false
-	emote.position = Vector2(2, -12)
+	emote.position = Vector2(2, head_offset() - 13)
 	emote.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	emote.visible = false
 	add_child(emote)
+
+
+## Offset of the sprite so tall frames grow upward from the footprint.
+func _place_sprite() -> void:
+	if sprite == null or sprite.texture == null:
+		return
+	var h := sprite.texture.get_height()
+	sprite.position = Vector2(0, -13 if h >= 32 else 0)
+
+
+## Top of the visible head relative to position (frames have empty rows above).
+func head_offset() -> float:
+	if _idle and _idle.get_height() >= 32:
+		return -8.0
+	return 0.0
+
+
+func face_left(v: bool) -> void:
+	if sprite:
+		sprite.flip_h = v
 
 
 func set_skins(idle: Texture2D, walk_frames: Array, hammer_frames: Array = []) -> void:
@@ -59,9 +82,12 @@ func walk_to(dest: Vector2, seconds: float = 0.7) -> void:
 		sprite.flip_h = true
 	elif dest.x > position.x:
 		sprite.flip_h = false
+	# Step along whole pixels so the sprite never lands between texels.
+	var from := position
 	var tw := create_tween()
-	tw.tween_property(self, "position", dest, seconds).set_trans(Tween.TRANS_SINE)
+	tw.tween_method(func(t: float) -> void: position = from.lerp(dest, t).round(), 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE)
 	await tw.finished
+	position = dest.round()
 	_walking = false
 	set_mode("idle")
 	arrived.emit()
@@ -107,3 +133,4 @@ func _apply_frame() -> void:
 		sprite.texture = _hammer[_frame % _hammer.size()]
 	elif _idle:
 		sprite.texture = _idle
+	_place_sprite()

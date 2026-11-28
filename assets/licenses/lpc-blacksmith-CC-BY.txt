@@ -1,0 +1,15 @@
+[LPC] Blacksmith Workshop
+Author: bluecarrot16
+Source: https://opengameart.org/content/lpc-blacksmith
+Offered licenses: CC-BY 4.0, CC-BY 3.0, OGA-BY 3.0, GPL 3.0, GPL 2.0
+License chosen by Kılıçhane: CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+(GPL was NOT chosen.)
+
+Used: the two anvil sprites from blacksmith-smelter.png (source boxes
+x288,y421 32x24 and x331,y419 46x27). They were recoloured to the Endesga 32
+palette per anvil tier (shop: anvil.png, anvil_lv2.png, anvil_lv3.png; forge
+close-up: forge_anvil*.png, exact 2x nearest-neighbour). Changes were made.
+
+Required attribution (shown in CREDITS.md and LICENSES.md):
+"[LPC] Blacksmith Workshop" by bluecarrot16, CC-BY 3.0,
+https://opengameart.org/content/lpc-blacksmith — recoloured to Endesga 32.

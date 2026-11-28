@@ -3,17 +3,24 @@ extends Node2D
 
 const FORGE_SCENE := preload("res://scenes/forge/ForgeMinigame.tscn")
 const DAY_SCENE := preload("res://scenes/ui/DaySummary.tscn")
+const CARD_SCRIPT := preload("res://scenes/ui/ChapterCard.gd")
 const WalkerScr := preload("res://scenes/actors/Walker.gd")
 
 const FIRE_POS := Vector2(136, 20)
-const ANVIL_POS := Vector2(148, 52)
-const SMITH_ANVIL := Vector2(186, 74)
+const ANVIL_POS := Vector2(138, 52)  # 48×32 frame, feet on y=83
+const SMITH_ANVIL := Vector2(190, 74)
 const SMITH_COUNTER := Vector2(150, 92)
-const MERCHANT_POS := Vector2(36, 86)
+const MERCHANT_POS := Vector2(36, 90)  # behind the stall counter
 const DOOR_POS := Vector2(292, 108)
 const CUST_COUNTER := Vector2(230, 106)
-const DISPLAY := [Vector2(258, 40), Vector2(274, 40), Vector2(258, 52), Vector2(274, 52)]
-const ANVIL_ZONE := Rect2(140, 46, 76, 46)  # anvil + smith, keep bubble out
+const RACK_POS := Vector2(216, 34)  # 68×40 standing weapon rack
+const RACK_SLOTS := 8
+const SHOWCASE_SLOTS := 6
+const ANVIL_ZONE := Rect2(136, 46, 74, 46)  # anvil + smith, keep bubble out
+const SKINS := {
+	"Alparslan": "cust_alparslan", "Turgut": "cust_turgut", "Leyla": "cust_leyla",
+	"Baybars": "cust_baybars", "Selcan": "cust_selcan", "Gökhan": "cust_gokhan",
+}
 
 var _source: OrderSource
 var _order: Order
@@ -29,6 +36,10 @@ var _smith: Node2D
 var _merchant: Node2D
 var _customer: Node2D
 var _display: Array = []
+var _showcase: Array = []
+var _card_open: bool = false
+var _selling: bool = false
+var _hud_rep: Label
 var _bubble: Label
 var _hud_root: Control
 var _hud_gold: Label
@@ -72,11 +83,13 @@ func _ready() -> void:
 	EventBus.message_sent.connect(_on_message)
 	EventBus.tutorial_changed.connect(_on_tutorial)
 	EventBus.recipe_unlocked.connect(_on_recipe_unlocked)
+	EventBus.chapter_changed.connect(_on_chapter_changed)
 	_on_state_refresh()
 	_on_tutorial(GameState.tutorial_step)
 	if not GameState.has_save():
 		GameState.save_game()
 	await get_tree().create_timer(0.5).timeout
+	_maybe_show_card()
 	_arrive_customer()
 
 
@@ -94,6 +107,15 @@ func _tex(path: String) -> Texture2D:
 	return load(path) as Texture2D
 
 
+func _walk_frames(skin: String) -> Array:
+	return [
+		_tex("res://assets/game/anim/%s_walk0.png" % skin),
+		_tex("res://assets/game/anim/%s_walk1.png" % skin),
+		_tex("res://assets/game/anim/%s_walk2.png" % skin),
+		_tex("res://assets/game/anim/%s_walk1.png" % skin),
+	]
+
+
 func _build_world() -> void:
 	_cam = Camera2D.new()
 	_cam.enabled = true
@@ -102,7 +124,8 @@ func _build_world() -> void:
 	FX.set_camera(_cam)
 
 	_world = Node2D.new()
-	_world.modulate = Color(0.88, 0.76, 0.64)
+	# No colour wash: the art is already locked to Endesga 32.
+	_world.modulate = Color(1, 1, 1)
 	add_child(_world)
 	# Props (anvil) sit outside the warm wash so steel stays readable.
 	_props = Node2D.new()
@@ -110,8 +133,14 @@ func _build_world() -> void:
 	add_child(_props)
 
 	_spr("res://assets/game/shop_bg.png", Vector2.ZERO)
+	# The merchant stands behind the stall, so it is added before the stall.
+	_merchant = WalkerScr.new()
+	_merchant.setup(_tex("res://assets/game/anim/merchant_idle.png"), [])
+	_merchant.position = MERCHANT_POS
+	_world.add_child(_merchant)
 	if ResourceLoader.exists("res://assets/game/ore_stall.png"):
 		_spr("res://assets/game/ore_stall.png", Vector2(0, 48))
+	_spr("res://assets/game/weapon_rack.png", RACK_POS)
 
 	# Lights (warm forge pool + soft door fill).
 	if ResourceLoader.exists("res://assets/fx/light_cookie.png"):
@@ -120,16 +149,9 @@ func _build_world() -> void:
 		forge_l.texture = cookie
 		forge_l.position = Vector2(152, 48)
 		forge_l.color = Color(1.0, 0.62, 0.28)
-		forge_l.energy = 1.35
-		forge_l.texture_scale = 1.6
+		forge_l.energy = 0.55
+		forge_l.texture_scale = 1.3
 		_world.add_child(forge_l)
-		var door_l := PointLight2D.new()
-		door_l.texture = cookie
-		door_l.position = Vector2(280, 126)
-		door_l.color = Color(0.95, 0.85, 0.65)
-		door_l.energy = 0.55
-		door_l.texture_scale = 0.9
-		_world.add_child(door_l)
 
 	_fire = AnimatedSprite2D.new()
 	var frames := SpriteFrames.new()
@@ -162,38 +184,41 @@ func _build_world() -> void:
 		]
 	_smith.setup(
 		_tex("res://assets/game/anim/smith_idle.png"),
-		[_tex("res://assets/game/anim/smith_walk0.png"), _tex("res://assets/game/anim/smith_walk1.png")],
+		[
+			_tex("res://assets/game/anim/smith_walk0.png"), _tex("res://assets/game/anim/smith_walk1.png"),
+			_tex("res://assets/game/anim/smith_walk2.png"), _tex("res://assets/game/anim/smith_walk1.png"),
+		],
 		ham
 	)
 	_smith.position = SMITH_ANVIL
 	_smith.z_index = 2
 	_world.add_child(_smith)
 
-	_merchant = WalkerScr.new()
-	_merchant.setup(
-		_tex("res://assets/game/anim/merchant_0.png"),
-		[_tex("res://assets/game/anim/merchant_0.png"), _tex("res://assets/game/anim/merchant_1.png")]
-	)
-	_merchant.position = MERCHANT_POS
-	_world.add_child(_merchant)
-
 	_customer = WalkerScr.new()
-	_customer.setup(
-		_tex("res://assets/game/anim/warrior_0.png"),
-		[_tex("res://assets/game/anim/warrior_0.png"), _tex("res://assets/game/anim/warrior_1.png")]
-	)
+	_customer.setup(_tex("res://assets/game/anim/cust_alparslan_idle.png"), _walk_frames("cust_alparslan"))
 	_customer.position = DOOR_POS
 	_customer.visible = false
 	_world.add_child(_customer)
 
-	for i in range(DISPLAY.size()):
+	# Finished, unsold work hangs on the rack (2 rows × 4 pegs).
+	for i in range(RACK_SLOTS):
 		var d := Sprite2D.new()
 		d.centered = false
-		d.position = DISPLAY[i]
+		d.position = RACK_POS + Vector2(4 + (i % 4) * 15, 6 + (i / 4) * 19)
 		d.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		d.visible = false
 		_world.add_child(d)
 		_display.append(d)
+	# One piece of every recipe sold so far lies on the counter.
+	for i in range(SHOWCASE_SLOTS):
+		var sc := Sprite2D.new()
+		sc.centered = false
+		sc.position = Vector2(98 + i * 15, 100)
+		sc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sc.visible = false
+		sc.z_index = 1
+		_world.add_child(sc)
+		_showcase.append(sc)
 
 
 func _build_hud() -> void:
@@ -206,8 +231,8 @@ func _build_hud() -> void:
 	layer.add_child(_hud_root)
 
 	var bar_style := StyleBoxFlat.new()
-	bar_style.bg_color = Color(0.10, 0.07, 0.05, 0.96)
-	bar_style.border_color = Color(0.45, 0.32, 0.16)
+	bar_style.bg_color = UITheme.PANEL
+	bar_style.border_color = UITheme.PANEL_EDGE_DIM
 	bar_style.border_width_bottom = 1
 	var top := Panel.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -237,6 +262,9 @@ func _build_hud() -> void:
 	_hud_anvil = _stat(bar, "")
 	bar.add_child(UITheme.icon("res://assets/ui/icon_day.png"))
 	_hud_day = _stat(bar, "")
+	bar.add_child(UITheme.icon("res://assets/ui/icon_rep.png"))
+	_hud_rep = _stat(bar, "")
+	_hook_tip(_hud_rep, "İtibar: iyi ve mükemmel işler artırır.")
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
@@ -251,8 +279,8 @@ func _build_hud() -> void:
 
 	# Bottom dock 42px: paged recipe picker + action row, with padding.
 	var bot_style := StyleBoxFlat.new()
-	bot_style.bg_color = Color(0.10, 0.07, 0.05, 0.96)
-	bot_style.border_color = Color(0.45, 0.32, 0.16)
+	bot_style.bg_color = UITheme.PANEL
+	bot_style.border_color = UITheme.PANEL_EDGE_DIM
 	bot_style.border_width_top = 1
 	var bottom := Panel.new()
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -321,8 +349,8 @@ func _build_hud() -> void:
 	tip_bg.visible = false
 	tip_bg.z_index = 20
 	var ts := StyleBoxFlat.new()
-	ts.bg_color = Color(0.08, 0.05, 0.04, 0.95)
-	ts.border_color = Color(0.72, 0.55, 0.28)
+	ts.bg_color = UITheme.PANEL
+	ts.border_color = UITheme.PANEL_EDGE
 	ts.set_border_width_all(1)
 	ts.content_margin_left = 4
 	ts.content_margin_right = 4
@@ -344,8 +372,8 @@ func _build_hud() -> void:
 		bstyle.texture_margin_bottom = 5
 	else:
 		var fb := StyleBoxFlat.new()
-		fb.bg_color = Color(0.08, 0.05, 0.04, 0.94)
-		fb.border_color = Color(0.85, 0.62, 0.28)
+		fb.bg_color = UITheme.PANEL
+		fb.border_color = UITheme.PANEL_EDGE
 		fb.set_border_width_all(1)
 		bubble_panel.add_theme_stylebox_override("panel", fb)
 	if bstyle.texture:
@@ -431,7 +459,7 @@ func _hotspot(rect: Rect2, tip: String, cb: Callable) -> Button:
 
 
 func _busy() -> bool:
-	return _forging or _summary_open
+	return _forging or _summary_open or _card_open
 
 
 func _on_state_refresh(_arg: Variant = null) -> void:
@@ -441,6 +469,7 @@ func _on_state_refresh(_arg: Variant = null) -> void:
 	_hud_stock.text = str(GameState.stock_count())
 	_hud_anvil.text = str(GameState.anvil_level)
 	_hud_day.text = "%d (%d/%d)" % [GameState.day, GameState.customers_today, GameState.customers_per_day]
+	_hud_rep.text = str(GameState.reputation)
 	_btn_buy.disabled = _busy() or not GameState.can_buy_iron()
 	_btn_buy.text = "Demir %d" % GameState.iron_price()
 	_btn_buy_cu.visible = GameState.copper_unlocked()
@@ -510,24 +539,37 @@ func _rebuild_recipes() -> void:
 
 
 func _refresh_display() -> void:
-	var items: Array = GameState.stock
+	# Rack: unsold stock first, then the latest finished pieces (fills over time).
+	var ids: Array = []
+	for it in GameState.stock:
+		ids.append(String(it.get("recipe_id", "short_sword")))
+	var log: Array = GameState.forged_log
+	for j in range(log.size() - 1, -1, -1):
+		if ids.size() >= _display.size():
+			break
+		ids.append(String(log[j]))
 	for i in range(_display.size()):
 		var spr: Sprite2D = _display[i]
-		if i < items.size():
-			spr.visible = true
-			var id := String(items[i].get("recipe_id", "short_sword"))
-			var path := "res://assets/game/sword_short.png"
-			if id.find("dagger") >= 0 or id.find("knife") >= 0:
-				path = "res://assets/game/sword_dagger.png"
-			elif id.find("spear") >= 0:
-				path = "res://assets/game/sword_long.png"
-			elif id.find("pala") >= 0 or id.find("yatagan") >= 0:
-				path = "res://assets/game/sword_saber.png"
-			elif id.find("shield") >= 0:
-				path = "res://assets/game/shield.png"
-			spr.texture = load(path)
+		if i < ids.size():
+			spr.texture = _recipe_icon_tex(String(ids[i]))
+			spr.visible = spr.texture != null
 		else:
 			spr.visible = false
+	var shown: Array = GameState.showcase
+	for i in range(_showcase.size()):
+		var sc: Sprite2D = _showcase[i]
+		if i < shown.size():
+			sc.texture = _recipe_icon_tex(String(shown[i]))
+			sc.visible = sc.texture != null
+		else:
+			sc.visible = false
+
+
+func _recipe_icon_tex(id: String) -> Texture2D:
+	var path := "res://assets/ui/recipe_%s.png" % id
+	if not ResourceLoader.exists(path):
+		path = "res://assets/ui/recipe_short_sword.png"
+	return load(path) as Texture2D
 
 
 func _refresh_anvil_sprite() -> void:
@@ -538,13 +580,12 @@ func _refresh_anvil_sprite() -> void:
 		path = "res://assets/game/anvil_lv2.png"
 	_anvil_spr.texture = load(path)
 	_anvil_spr.modulate = Color(1, 1, 1)
-	var scl := 1.22 if GameState.anvil_level >= 2 else 1.0
-	_anvil_spr.scale = Vector2(scl, scl)
-	# Keep the right edge short of the smith (smith at x=194).
-	_anvil_spr.position = ANVIL_POS - Vector2(3, 3) * (scl - 1.0)
+	# Integer scale only: each tier has its own 48×32 art.
+	_anvil_spr.scale = Vector2.ONE
+	_anvil_spr.position = ANVIL_POS
 	if _anvil_fx == null:
 		_anvil_fx = CPUParticles2D.new()
-		_anvil_fx.position = ANVIL_POS + Vector2(16, 6)
+		_anvil_fx.position = ANVIL_POS + Vector2(24, 10)
 		_anvil_fx.amount = 18
 		_anvil_fx.lifetime = 0.9
 		_anvil_fx.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
@@ -586,7 +627,7 @@ func _refresh_bubble() -> void:
 	var iw := 14.0 if _bubble_icon.visible else 0.0
 	panel.size = Vector2(clampf(sz.x + iw + 14.0, 48.0, 120.0), 18.0)
 	var cx: float = _customer.position.x + 8.0
-	var top: float = _customer.position.y
+	var top: float = _customer.position.y + _customer.head_offset()
 	var px := cx - panel.size.x * 0.5
 	var py := top - panel.size.y - 3.0
 	# Never cover the anvil / blacksmith.
@@ -653,6 +694,17 @@ func _publish_shop_js() -> void:
 		var en := 1 if (b.visible and not b.disabled) else 0
 		var c := b.global_position + b.size * 0.5
 		parts.append("%s:{x:%.1f,y:%.1f,v:%d,e:%d,w:%.1f}" % [String(k), c.x, c.y, vis, en, b.size.x])
+	var sel := GameState.selected_recipe
+	var inputs: Dictionary = GameState.recipe(sel).get("inputs", {})
+	var need: PackedStringArray = PackedStringArray()
+	for k in inputs.keys():
+		need.append("%s:%d" % [String(k), int(inputs[k])])
+	var mats: PackedStringArray = PackedStringArray()
+	for k in GameState.materials.keys():
+		mats.append("%s:%d" % [String(k), int(GameState.materials[k])])
+	parts.append("sel:'%s',need:{%s},mats:{%s},gold:%d,stock:%d,card:%d" % [
+		sel, ",".join(need), ",".join(mats), GameState.gold, GameState.stock_count(), 1 if _card_open else 0
+	])
 	JavaScriptBridge.eval("window._khShop={%s};" % ",".join(parts))
 
 
@@ -665,8 +717,8 @@ func _on_tutorial(step: int) -> void:
 		4: "Kazancını örse yatır — yeni tarifler açılır.",
 	}
 	if step >= GameState.TUTORIAL_DONE or String(texts.get(step, "")) == "":
-		_tutorial.text = ""
-		_tutorial.visible = false
+		_tutorial.text = GameState.chapter_goal_text()
+		_tutorial.visible = true
 	else:
 		_tutorial.visible = true
 		_tutorial.text = String(texts.get(step, ""))
@@ -680,13 +732,39 @@ func _on_message(text: String, kind: String) -> void:
 		_toasts.push(text, kind)
 
 
+func _on_chapter_changed(_ch: int) -> void:
+	_on_tutorial(GameState.tutorial_step)
+	_maybe_show_card()
+
+
+## Show the chapter card for a chapter that has not been shown yet.
+func _maybe_show_card() -> void:
+	if _card_open or _forging or _summary_open or _selling:
+		return
+	if GameState.chapter <= GameState.chapter_seen:
+		return
+	_card_open = true
+	_on_state_refresh()
+	var card: CanvasLayer = CARD_SCRIPT.new()
+	card.chapter = GameState.chapter
+	card.closed.connect(_on_card_closed)
+	add_child(card)
+
+
+func _on_card_closed() -> void:
+	_card_open = false
+	GameState.mark_chapter_seen()
+	_on_tutorial(GameState.tutorial_step)
+	_on_state_refresh()
+
+
 func _on_anvil(level: int) -> void:
 	_on_state_refresh()
 	# Mild flash — not a second text layer on the anvil.
 	FX.flash(Color(1, 0.85, 0.4, 0.28), 0.22)
 	FX.shake(5.0, 0.28)
-	FX.sparks(ANVIL_POS + Vector2(16, 8), _props)
-	FX.sparks(ANVIL_POS + Vector2(20, 4), _props)
+	FX.sparks(ANVIL_POS + Vector2(24, 12), _props)
+	FX.sparks(ANVIL_POS + Vector2(28, 8), _props)
 
 
 func _on_recipe_unlocked(_id: String) -> void:
@@ -732,6 +810,7 @@ func _on_forge() -> void:
 	_forging = true
 	_on_state_refresh()
 	_smith.set_mode("hammer")
+	_smith.face_left(true)
 	GameState.advance_tutorial(2)
 	var mini: Node = FORGE_SCENE.instantiate()
 	mini.recipe_id = GameState.selected_recipe
@@ -742,14 +821,17 @@ func _on_forge() -> void:
 func _on_forge_done(result: Dictionary) -> void:
 	_forging = false
 	_smith.set_mode("idle")
+	_smith.face_left(false)
 	if not bool(result.get("wasted", false)):
 		GameState.advance_tutorial(3)
 	_on_state_refresh()
+	_maybe_show_card()
 
 
 func _on_sell() -> void:
 	if _busy() or _order == null:
 		return
+	_selling = true
 	var result := GameState.sell_item(_order)
 	if bool(result.get("ok", false)):
 		AudioManager.play("coins")
@@ -765,12 +847,15 @@ func _on_sell() -> void:
 		GameState.advance_tutorial(4)
 		var day_done := bool(result.get("day_done", false))
 		await _depart_customer()
+		_selling = false
 		if day_done:
 			_open_summary()
 		else:
+			_maybe_show_card()
 			await get_tree().create_timer(0.4).timeout
 			_arrive_customer()
 	else:
+		_selling = false
 		AudioManager.play("error")
 
 
@@ -793,13 +878,8 @@ func _arrive_customer() -> void:
 		return
 	if GameState.is_unlocked(_order.recipe_id):
 		GameState.select_recipe(_order.recipe_id)
-	var skin := "warrior"
-	if _order.customer_name.hash() % 2 == 1 and ResourceLoader.exists("res://assets/game/anim/warrior_b_0.png"):
-		skin = "warrior_b"
-	_customer.set_skins(
-		_tex("res://assets/game/anim/%s_0.png" % skin),
-		[_tex("res://assets/game/anim/%s_0.png" % skin), _tex("res://assets/game/anim/%s_1.png" % skin)]
-	)
+	var skin := String(SKINS.get(_order.customer_name, "cust_alparslan"))
+	_customer.set_skins(_tex("res://assets/game/anim/%s_idle.png" % skin), _walk_frames(skin))
 	_customer.visible = true
 	_customer.position = DOOR_POS
 	AudioManager.play("door_open")
@@ -808,6 +888,10 @@ func _arrive_customer() -> void:
 	_on_state_refresh()
 	await _customer.walk_to(CUST_COUNTER, 0.75)
 	_refresh_bubble()
+	# Returning warriors bring a short line about the bazaar.
+	var line := GameState.returning_line(_order.customer_name) if _order else ""
+	if line != "" and _toasts:
+		_toasts.push("%s: %s" % [_order.customer_name, line], "story")
 
 
 func _depart_customer() -> void:
@@ -837,6 +921,7 @@ func _on_summary_closed() -> void:
 	_summary_open = false
 	GameState.start_next_day()
 	_on_state_refresh()
+	_maybe_show_card()
 	await get_tree().create_timer(0.4).timeout
 	_arrive_customer()
 

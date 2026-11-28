@@ -7,6 +7,7 @@ var _shake_amp: float = 0.0
 var _hud: CanvasLayer
 
 
+var _js_give_cb: JavaScriptObject
 var _js_freeze_cb: JavaScriptObject
 
 
@@ -23,13 +24,25 @@ func _ready() -> void:
 	if web_hooks_enabled():
 		_js_freeze_cb = JavaScriptBridge.create_callback(_on_js_freeze)
 		JavaScriptBridge.get_interface("window")._khFreezeCb = _js_freeze_cb
+		_js_give_cb = JavaScriptBridge.create_callback(_on_js_give)
+		JavaScriptBridge.get_interface("window")._khGiveCb = _js_give_cb
 		JavaScriptBridge.eval("""
+			window._khGive = function(n){ if (window._khGiveCb) window._khGiveCb(n); };
 			window._khFrozen = 0;
 			window._khSetFrozen = function(v){
 				window._khFrozen = v ? 1 : 0;
 				if (window._khFreezeCb) window._khFreezeCb(window._khFrozen);
 			};
 		""")
+
+
+## Debug-only (web debug export): add gold so tests can reach Sv.3 quickly.
+func _on_js_give(args: Array) -> void:
+	var gs := get_node_or_null("/root/GameState")
+	if gs == null:
+		return
+	gs.gold += int(args[0]) if args.size() > 0 else 100
+	EventBus.gold_changed.emit(gs.gold)
 
 
 func set_camera(cam: Camera2D) -> void:
@@ -55,8 +68,8 @@ func _process(delta: float) -> void:
 		_shake_left -= delta
 		var k := _shake_left
 		_shake_cam.offset = Vector2(
-			randf_range(-_shake_amp, _shake_amp) * k * 8.0,
-			randf_range(-_shake_amp, _shake_amp) * k * 8.0
+			roundf(randf_range(-_shake_amp, _shake_amp) * k * 8.0),
+			roundf(randf_range(-_shake_amp, _shake_amp) * k * 8.0)
 		)
 	else:
 		_shake_cam.offset = Vector2.ZERO

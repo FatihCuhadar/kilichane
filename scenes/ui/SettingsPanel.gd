@@ -23,8 +23,8 @@ func _ready() -> void:
 	var panel := Panel.new()
 	panel.custom_minimum_size = Vector2(200, 112)
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.10, 0.07, 0.05, 0.97)
-	st.border_color = Color(0.85, 0.62, 0.28)
+	st.bg_color = UITheme.PANEL
+	st.border_color = UITheme.PANEL_EDGE
 	st.set_border_width_all(2)
 	st.content_margin_left = 10
 	st.content_margin_right = 10
