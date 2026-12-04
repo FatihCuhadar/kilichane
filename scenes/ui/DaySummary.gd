@@ -18,7 +18,8 @@ func _ready() -> void:
 	root.add_child(center)
 
 	var panel := Panel.new()
-	panel.custom_minimum_size = Vector2(260, 158)
+	var has_unlocks: bool = (GameState.day_summary().get("unlocks", []) as Array).size() > 0
+	panel.custom_minimum_size = Vector2(260, 172 if has_unlocks else 158)
 	var pstyle := StyleBoxFlat.new()
 	pstyle.bg_color = UITheme.PANEL
 	pstyle.border_color = UITheme.PANEL_EDGE
@@ -57,7 +58,7 @@ func _ready() -> void:
 		var names: Array = []
 		for id in unlocks:
 			names.append(GameState.recipe_name(String(id)))
-		v.add_child(UITheme.label("Yeni tarifler: %s" % ", ".join(names), 9, UITheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+		v.add_child(UITheme.label("Yeni silah: %s" % ", ".join(names), 9, UITheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 
 	var spacer := Control.new()
 	spacer.custom_minimum_size = Vector2(0, 18)
