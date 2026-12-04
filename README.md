@@ -56,3 +56,20 @@ Dövme sanatı (elle çizilmiş kılıç/bıçak/mızrak/nal/kalkan/kazan aşama
 ## Kapsam dışı (bilerek)
 
 Çırak, canlı yayın kipi, depo, işçi ordusu, Steam / Google Play, itch yayını.
+
+## Silah açılış tablosu
+
+| Silah | Ne zaman açılır |
+|---|---|
+| Kısa Kılıç | Başlangıç (Bölüm 1) |
+| Demir Bıçak | Bölüm 2 (4 iş teslim) |
+| Bakır Hançer | Bölüm 3 (Örs Sv.2) |
+| Nal | Bölüm 3 + itibar 2 |
+| Mızrak | Bölüm 4 (Sv.2) |
+| Kalkan | Bölüm 4 + itibar 3 |
+| Pala | Örs Sv.3 (Bölüm 4) |
+| Kazan | Örs Sv.3 + itibar 4 |
+| Sefer Mızrağı | Bölüm 5 (Sv.3, itibar 5) |
+| Yatağan | Bölüm 5 + itibar 6 |
+
+Müşteriler yalnızca açık tariflerden sipariş verir; takılan durumlarda "Elindekini alırım", Halil'in veresiyesi, sipariş değişimi ya da **Gönder** (itibar −1) devreye girer.
