@@ -77,6 +77,7 @@ func reset_run() -> void:
 	selected_recipe = "short_sword"
 	tutorial_step = 0
 	newly_unlocked.clear()
+	unlocked.clear()
 	chapter = 1
 	chapter_seen = 0
 	sold.clear()
@@ -130,16 +131,16 @@ func unlocked_ids() -> Array:
 
 
 func _rebuild_unlocks(announce: bool) -> void:
-	newly_unlocked.clear()
 	for r in recipes:
 		var id := String(r.get("id", ""))
 		var was := bool(unlocked.get(id, false))
-		var now := _eval_unlock(r.get("unlock", {}), id, bool(r.get("unlocked", false)))
+		# Unlocks are permanent within a run (a reputation dip never re-locks a weapon).
+		var now := was or _eval_unlock(r.get("unlock", {}), id, bool(r.get("unlocked", false)))
 		unlocked[id] = now
 		if announce and now and not was:
 			newly_unlocked.append(id)
 			EventBus.recipe_unlocked.emit(id)
-			EventBus.message_sent.emit("Yeni tarif açıldı: %s" % recipe_name(id), "ok")
+			EventBus.message_sent.emit("Yeni silah: %s" % recipe_name(id), "story")
 
 
 func _eval_unlock(cond: Variant, id: String, json_flag: bool) -> bool:
@@ -156,6 +157,8 @@ func _eval_unlock(cond: Variant, id: String, json_flag: bool) -> bool:
 			return sales_count >= int(d.get("count", 0))
 		"anvil":
 			return anvil_level >= int(d.get("level", 1))
+		"chapter":
+			return chapter >= int(d.get("level", 1))
 		"reputation":
 			return reputation >= int(d.get("value", 0))
 		"recipe":
@@ -178,6 +181,23 @@ func advance_tutorial(step: int) -> void:
 	if step > tutorial_step and tutorial_step < TUTORIAL_DONE:
 		tutorial_step = mini(step, TUTORIAL_DONE)
 		EventBus.tutorial_changed.emit(tutorial_step)
+
+
+## Locked weapons in progression order: [{id, name, text}].
+func locked_recipes() -> Array:
+	var out: Array = []
+	for r in recipes:
+		var id := String(r.get("id", ""))
+		if not is_unlocked(id):
+			out.append({"id": id, "name": String(r.get("name", id)), "text": String(r.get("unlock_text", ""))})
+	return out
+
+
+func next_lock_hint() -> String:
+	var l := locked_recipes()
+	if l.is_empty():
+		return "Tüm silahlar açık."
+	return "Sıradaki silah: %s – %s." % [l[0]["name"], l[0]["text"]]
 
 
 func iron() -> int:
@@ -327,6 +347,8 @@ func can_afford_recipe(recipe_id: String) -> bool:
 	var cost := 0
 	for k in inputs.keys():
 		var missing := maxi(int(inputs[k]) - int(materials.get(k, 0)), 0)
+		if missing > 0 and ((String(k) == "copper" and not copper_unlocked()) or (String(k) == "coal" and not coal_unlocked())):
+			return false  # that ore is not on sale yet
 		if String(k) == "steel":
 			if missing > 0 and anvil_level < 3:
 				return false  # steel can only be smelted from Örs Sv.3
@@ -357,6 +379,97 @@ func rescue_if_stuck() -> bool:
 	EventBus.inventory_changed.emit()
 	save_game()
 	return true
+
+
+## Highest-priced piece in the bag (any recipe); {} when the bag is empty.
+func best_stock_item() -> Dictionary:
+	var best: Dictionary = {}
+	var best_price := -1
+	for item in stock:
+		var rid := String(item.get("recipe_id", ""))
+		var price := Economy.sale_price(int(recipe(rid).get("base_price", 0)), String(item.get("quality", Quality.NORMAL)))
+		if price > best_price:
+			best_price = price
+			best = item
+	return best
+
+
+## Cheapest unlocked recipe the player can pay for right now ("" if none).
+func affordable_recipe() -> String:
+	var pick := ""
+	var pick_price := 1 << 30
+	for id in unlocked_ids():
+		var rid := String(id)
+		if not can_afford_recipe(rid):
+			continue
+		var price := int(recipe(rid).get("base_price", 0))
+		if rid == "short_sword":
+			return rid
+		if price < pick_price:
+			pick_price = price
+			pick = rid
+	return pick
+
+
+## True when this order can be finished: the piece is in the bag, or it can be
+## forged from what the player holds / can still buy.
+func order_is_doable(recipe_id: String) -> bool:
+	return has_item(recipe_id) or can_forge(recipe_id) or can_afford_recipe(recipe_id)
+
+
+## Progress guarantee. Called for every new customer and every state change.
+## Returns "" when the order is fine, else the exit that was taken:
+##   "stock"  – the customer takes what is in the bag ("Elindekini alırım.")
+##   "swap"   – the customer asks for something the player can make
+##   "credit" – Halil lends iron and the order becomes the starter piece
+func ensure_progress(order: Order) -> String:
+	if order == null:
+		return "credit" if rescue_if_stuck() else ""
+	if order_is_doable(order.recipe_id):
+		return ""
+	if stock_count() > 0:
+		order.recipe_id = String(best_stock_item().get("recipe_id", "short_sword"))
+		return "stock"
+	var alt := affordable_recipe()
+	if alt != "":
+		order.recipe_id = alt
+		return "swap"
+	order.recipe_id = "short_sword"
+	rescue_if_stuck()
+	return "credit"
+
+
+## Why "Teslim" is off (for the tooltip). "" when delivery is possible.
+func deliver_hint(order: Order) -> String:
+	if order == null:
+		return "Müşteri yok."
+	if has_item(order.recipe_id):
+		return ""
+	var want := recipe_name(order.recipe_id)
+	if stock.is_empty():
+		return "Müşteri %s istiyor. Çantan boş: önce dövmelisin." % want
+	var counts := {}
+	for item in stock:
+		var n := recipe_name(String(item.get("recipe_id", "")))
+		counts[n] = int(counts.get(n, 0)) + 1
+	var bits: PackedStringArray = []
+	for k in counts.keys():
+		bits.append("%s ×%d" % [k, counts[k]])
+	return "Müşteri %s istiyor; çantanda %s var. Doğru işi döv ya da müşteriyi gönder." % [want, ", ".join(bits)]
+
+
+## Always-available exit: send the customer away. Costs a point of reputation.
+func reject_order(order: Order) -> Dictionary:
+	if order == null:
+		return {"ok": false}
+	var lost := 1 if reputation > 0 else 0
+	reputation -= lost
+	customers_today += 1
+	EventBus.inventory_changed.emit()
+	EventBus.message_sent.emit(
+		"%s gönderildi.%s" % [order.customer_name, "  İtibar −1" if lost > 0 else ""], "error")
+	save_game()
+	return {"ok": true, "lost": lost, "day_done": customers_today >= customers_per_day}
 
 
 func can_forge(recipe_id: String) -> bool:
@@ -579,6 +692,7 @@ func check_story() -> void:
 		chapter += 1
 		moved = true
 	if moved:
+		_rebuild_unlocks(true)  # chapter-gated weapons open with the chapter
 		EventBus.chapter_changed.emit(chapter)
 
 
@@ -695,11 +809,7 @@ func load_game() -> bool:
 			day_qualities.append(String(q))
 	selected_recipe = String(data.get("selected_recipe", "short_sword"))
 	tutorial_step = int(data.get("tutorial_step", 0))
-	var un: Variant = data.get("unlocked", {})
-	unlocked.clear()
-	if typeof(un) == TYPE_DICTIONARY:
-		for k in un.keys():
-			unlocked[String(k)] = bool(un[k])
+	unlocked.clear()  # old saves: unlocks are re-derived from the current rules
 	chapter = int(data.get("chapter", 1))
 	chapter_seen = int(data.get("chapter_seen", chapter))
 	sold.clear()
@@ -725,6 +835,8 @@ func load_game() -> bool:
 			forged_log.append(String(id))
 	credit_given = int(data.get("credit_given", 0))
 	_rebuild_unlocks(false)
+	if not is_unlocked(selected_recipe):
+		selected_recipe = "short_sword"
 	EventBus.gold_changed.emit(gold)
 	EventBus.inventory_changed.emit()
 	EventBus.anvil_changed.emit(anvil_level)

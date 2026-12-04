@@ -39,8 +39,9 @@ func next_order() -> Order:
 		else:
 			recipe_id = String(ids[_rng.randi_range(0, ids.size() - 1)])
 	# Never ask for something the player cannot pay for (soft-lock guard).
-	if not GameState.can_afford_recipe(recipe_id):
-		recipe_id = "short_sword"
+	if not GameState.order_is_doable(recipe_id):
+		var alt := GameState.affordable_recipe()
+		recipe_id = alt if alt != "" else "short_sword"
 	var order := Order.new()
 	order.customer_name = String(entry.get("name", "Savaşçı"))
 	order.customer_title = String(entry.get("title", ""))

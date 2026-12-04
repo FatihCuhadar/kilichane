@@ -33,7 +33,8 @@
       },
       "base_price": 22,
       "hits": 4,
-      "unlocked": true
+      "unlocked": true,
+      "unlock_text": "Başlangıç tarifi"
     },
     {
       "id": "iron_knife",
@@ -42,21 +43,13 @@
         "iron": 1
       },
       "unlock": {
-        "type": "or",
-        "any": [
-          {
-            "type": "sales",
-            "count": 3
-          },
-          {
-            "type": "anvil",
-            "level": 2
-          }
-        ]
+        "type": "chapter",
+        "level": 2
       },
       "base_price": 12,
       "hits": 3,
-      "unlocked": false
+      "unlocked": false,
+      "unlock_text": "Bölüm 2'de açılır (4 iş teslim et)"
     },
     {
       "id": "horseshoe",
@@ -65,12 +58,22 @@
         "iron": 1
       },
       "unlock": {
-        "type": "anvil",
-        "level": 2
+        "type": "and",
+        "all": [
+          {
+            "type": "chapter",
+            "level": 3
+          },
+          {
+            "type": "reputation",
+            "value": 2
+          }
+        ]
       },
       "base_price": 11,
       "hits": 3,
-      "unlocked": false
+      "unlocked": false,
+      "unlock_text": "Bölüm 3'te, itibar 2 ile açılır"
     },
     {
       "id": "copper_dagger",
@@ -79,12 +82,22 @@
         "copper": 2
       },
       "unlock": {
-        "type": "anvil",
-        "level": 2
+        "type": "and",
+        "all": [
+          {
+            "type": "chapter",
+            "level": 3
+          },
+          {
+            "type": "anvil",
+            "level": 2
+          }
+        ]
       },
       "base_price": 22,
       "hits": 4,
-      "unlocked": false
+      "unlocked": false,
+      "unlock_text": "Bölüm 3'te açılır (Örs Sv.2)"
     },
     {
       "id": "spear",
@@ -96,18 +109,19 @@
         "type": "and",
         "all": [
           {
-            "type": "anvil",
-            "level": 2
+            "type": "chapter",
+            "level": 4
           },
           {
-            "type": "recipe",
-            "id": "short_sword"
+            "type": "anvil",
+            "level": 2
           }
         ]
       },
       "base_price": 28,
       "hits": 5,
-      "unlocked": false
+      "unlocked": false,
+      "unlock_text": "Bölüm 4'te açılır"
     },
     {
       "id": "shield",
@@ -117,21 +131,22 @@
         "copper": 1
       },
       "unlock": {
-        "type": "or",
-        "any": [
+        "type": "and",
+        "all": [
           {
-            "type": "reputation",
-            "value": 2
+            "type": "chapter",
+            "level": 4
           },
           {
-            "type": "sales",
-            "count": 12
+            "type": "reputation",
+            "value": 3
           }
         ]
       },
       "base_price": 36,
       "hits": 5,
-      "unlocked": false
+      "unlocked": false,
+      "unlock_text": "Bölüm 4'te, itibar 3 ile açılır"
     },
     {
       "id": "pala",
@@ -141,12 +156,22 @@
         "steel": 1
       },
       "unlock": {
-        "type": "anvil",
-        "level": 3
+        "type": "and",
+        "all": [
+          {
+            "type": "chapter",
+            "level": 4
+          },
+          {
+            "type": "anvil",
+            "level": 3
+          }
+        ]
       },
       "base_price": 44,
       "hits": 5,
-      "unlocked": false
+      "unlocked": false,
+      "unlock_text": "Örs Sv.3 ile açılır"
     },
     {
       "id": "cauldron",
@@ -155,12 +180,22 @@
         "copper": 4
       },
       "unlock": {
-        "type": "anvil",
-        "level": 3
+        "type": "and",
+        "all": [
+          {
+            "type": "anvil",
+            "level": 3
+          },
+          {
+            "type": "reputation",
+            "value": 4
+          }
+        ]
       },
       "base_price": 40,
       "hits": 5,
-      "unlocked": false
+      "unlocked": false,
+      "unlock_text": "Örs Sv.3 ve itibar 4 ile açılır"
     },
     {
       "id": "yatagan",
@@ -172,8 +207,12 @@
         "type": "and",
         "all": [
           {
-            "type": "anvil",
-            "level": 3
+            "type": "chapter",
+            "level": 5
+          },
+          {
+            "type": "reputation",
+            "value": 6
           },
           {
             "type": "recipe",
@@ -183,7 +222,8 @@
       },
       "base_price": 62,
       "hits": 5,
-      "unlocked": false
+      "unlocked": false,
+      "unlock_text": "Bölüm 5'te, itibar 6 ile açılır"
     },
     {
       "id": "expedition_spear",
@@ -193,12 +233,22 @@
         "copper": 1
       },
       "unlock": {
-        "type": "reputation",
-        "value": 5
+        "type": "and",
+        "all": [
+          {
+            "type": "chapter",
+            "level": 5
+          },
+          {
+            "type": "anvil",
+            "level": 3
+          }
+        ]
       },
       "base_price": 90,
       "hits": 5,
-      "unlocked": false
+      "unlocked": false,
+      "unlock_text": "Bölüm 5'te açılır (Örs Sv.3, itibar 5)"
     }
   ]
 }

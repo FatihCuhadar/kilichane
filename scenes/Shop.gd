@@ -65,6 +65,9 @@ var _btn_recipe_next: Button
 var _bubble_tail: TextureRect
 var _bubble_icon: TextureRect
 var _toasts: Panel
+var _btn_reject: Button
+var _unlock_frame: int = -1
+var _unlock_n: int = 0
 var _actions: HBoxContainer
 var _happy: Texture2D
 var _angry: Texture2D
@@ -311,6 +314,13 @@ func _build_hud() -> void:
 	_btn_recipe_next = UITheme.button(">", Vector2(16, 12), 9)
 	_btn_recipe_next.pressed.connect(func() -> void: _cycle_recipe(1))
 	_recipe_row.add_child(_btn_recipe_next)
+	# Always-available exit: send the customer away (costs a point of reputation).
+	_btn_reject = UITheme.button("Gönder", Vector2(45, 12), 9)
+	_btn_reject.position = Vector2(271, 142)
+	_btn_reject.pressed.connect(_on_reject)
+	_hook_tip(_btn_reject, "Müşteriyi gönder. İtibar −1 (en az 0).")
+	_hud_root.add_child(_btn_reject)
+	_btn_reject.size = Vector2(45, 15)
 
 	_actions = HBoxContainer.new()
 	_actions.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -409,6 +419,7 @@ func _build_hud() -> void:
 func _stat(parent: Control, caption: String) -> Label:
 	var val := UITheme.label("0" if caption == "" else "%s 0" % caption, 9, UITheme.GOLD)
 	val.set_meta("caption", caption)
+	val.mouse_filter = Control.MOUSE_FILTER_STOP
 	parent.add_child(val)
 	return val
 
@@ -464,12 +475,26 @@ func _hotspot(rect: Rect2, tip: String, cb: Callable) -> Button:
 	return b
 
 
-func _rescue_check() -> void:
-	# Out of gold, ore and stock: Halil lends 2 iron on credit so the shop never locks.
-	if _busy() or _forging or GameState.stock_count() > 0:
+func _progress_check() -> void:
+	# Progress guarantee: every order must be deliverable from the bag, or makeable
+	# from the gold and ore at hand. If not, take an automatic exit.
+	if _busy() or _forging or _selling:
 		return
-	if GameState.rescue_if_stuck():
-		EventBus.message_sent.emit("Halil veresiye 2 demir verdi.", "story")
+	var code := GameState.ensure_progress(_order)
+	if code == "":
+		return
+	if _order != null and GameState.is_unlocked(_order.recipe_id):
+		GameState.select_recipe(_order.recipe_id)
+	match code:
+		"stock":
+			EventBus.message_sent.emit("%s: Elindekini alırım." % (_order.customer_name if _order else "Müşteri"), "story")
+		"swap":
+			EventBus.message_sent.emit("%s: Bunu yapamazsın, %s olur." % [_order.customer_name, GameState.recipe_name(_order.recipe_id)], "story")
+		"credit":
+			EventBus.message_sent.emit("Halil veresiye 2 demir verdi.", "story")
+	if _order != null:
+		EventBus.order_changed.emit()
+	_refresh_bubble()
 
 
 func _busy() -> bool:
@@ -477,7 +502,7 @@ func _busy() -> bool:
 
 
 func _on_state_refresh(_arg: Variant = null) -> void:
-	_rescue_check()
+	_progress_check()
 	_hud_gold.text = str(GameState.gold)
 	_hud_iron.text = str(GameState.iron())
 	_hud_copper.text = str(GameState.copper())
@@ -500,6 +525,12 @@ func _on_state_refresh(_arg: Variant = null) -> void:
 	_btn_forge.text = "Döv"
 	_btn_forge.set_meta("tip", _recipe_tip(sel))
 	_btn_sell.disabled = _busy() or _order == null or not GameState.has_item(_order.recipe_id if _order else "")
+	var hint := GameState.deliver_hint(_order)
+	_hook_tip(_btn_sell, hint if hint != "" else "Müşteriye %s teslim et." % GameState.recipe_name(_order.recipe_id))
+	_hook_tip(_hud_stock, _stock_tip())
+	if _btn_reject:
+		_btn_reject.visible = _order != null
+		_btn_reject.disabled = _busy() or _order == null
 	var cost := GameState.anvil_upgrade_cost()
 	if cost < 0:
 		_btn_upgrade.text = "Örs max"
@@ -515,6 +546,19 @@ func _on_state_refresh(_arg: Variant = null) -> void:
 	_refresh_bubble()
 
 
+func _stock_tip() -> String:
+	if GameState.stock.is_empty():
+		return "Çanta boş. Dövdüğün işler burada bekler; müşteri aynı işi isterse Teslim et."
+	var counts := {}
+	for item in GameState.stock:
+		var n := "%s (%s)" % [GameState.recipe_name(String(item.get("recipe_id", ""))), Quality.label(String(item.get("quality", "")))]
+		counts[n] = int(counts.get(n, 0)) + 1
+	var bits: PackedStringArray = []
+	for k in counts.keys():
+		bits.append("%s ×%d" % [k, counts[k]])
+	return "Çanta: %s. Müşteri tam bu işi isterse Teslim et." % ", ".join(bits)
+
+
 func _recipe_tip(id: String) -> String:
 	var rec := GameState.recipe(id)
 	var bits: PackedStringArray = []
@@ -522,7 +566,7 @@ func _recipe_tip(id: String) -> String:
 	for k in inputs.keys():
 		var names := {"iron": "Demir", "copper": "Bakır", "coal": "Kömür", "steel": "Çelik"}
 		bits.append("%d %s" % [int(inputs[k]), String(names.get(k, k))])
-	return "%s: %s. Taban %d altın." % [GameState.recipe_name(id), " + ".join(bits), int(rec.get("base_price", 0))]
+	return "%s: %s. Taban %d altın. %s" % [GameState.recipe_name(id), " + ".join(bits), int(rec.get("base_price", 0)), GameState.next_lock_hint()]
 
 
 func _cycle_recipe(dir: int) -> void:
@@ -715,6 +759,7 @@ func _publish_shop_js() -> void:
 		"ors": _btn_upgrade,
 		"prev": _btn_recipe_prev,
 		"next": _btn_recipe_next,
+		"gonder": _btn_reject,
 	}
 	var parts: PackedStringArray = PackedStringArray()
 	for k in items:
@@ -733,8 +778,10 @@ func _publish_shop_js() -> void:
 	var mats: PackedStringArray = PackedStringArray()
 	for k in GameState.materials.keys():
 		mats.append("%s:%d" % [String(k), int(GameState.materials[k])])
-	parts.append("sel:'%s',need:{%s},mats:{%s},gold:%d,stock:%d,card:%d" % [
-		sel, ",".join(need), ",".join(mats), GameState.gold, GameState.stock_count(), 1 if _card_open else 0
+	parts.append("sel:'%s',need:{%s},mats:{%s},gold:%d,stock:%d,card:%d,order:'%s',rep:%d,ct:%d,day:%d,unl:%d" % [
+		sel, ",".join(need), ",".join(mats), GameState.gold, GameState.stock_count(), 1 if _card_open else 0,
+		_order.recipe_id if _order else "", GameState.reputation, GameState.customers_today, GameState.day,
+		GameState.unlocked_ids().size()
 	])
 	JavaScriptBridge.eval("window._khShop={%s};" % ",".join(parts))
 
@@ -799,8 +846,16 @@ func _on_anvil(level: int) -> void:
 	FX.sparks(ANVIL_POS + Vector2(28, 8), _props)
 
 
-func _on_recipe_unlocked(_id: String) -> void:
-	# Announcement is queued via message_sent; don't add a second popup.
+func _on_recipe_unlocked(id: String) -> void:
+	# "Yeni silah: X" toast comes from GameState; add a gold popup over the anvil.
+	var f := Engine.get_process_frames()
+	if f != _unlock_frame:
+		_unlock_frame = f
+		_unlock_n = 0
+	FX.popup("Yeni silah: %s" % GameState.recipe_name(id), ANVIL_POS + Vector2(24, -4 - 10 * _unlock_n), UITheme.GOLD)
+	_unlock_n += 1
+	AudioManager.play("confirm")
+	_hook_tip(_recipe_name, _recipe_tip(GameState.selected_recipe))
 	_on_state_refresh()
 
 
@@ -892,6 +947,24 @@ func _on_sell() -> void:
 		AudioManager.play("error")
 
 
+func _on_reject() -> void:
+	if _busy() or _order == null:
+		return
+	_selling = true
+	var result := GameState.reject_order(_order)
+	AudioManager.play("error")
+	_customer.show_emote(_angry)
+	var day_done := bool(result.get("day_done", false))
+	await _depart_customer()
+	_selling = false
+	if day_done:
+		_open_summary()
+	else:
+		_maybe_show_card()
+		await get_tree().create_timer(0.4).timeout
+		_arrive_customer()
+
+
 func _on_upgrade() -> void:
 	if _busy():
 		return
@@ -909,6 +982,7 @@ func _arrive_customer() -> void:
 	_order = _source.next_order()
 	if _order == null:
 		return
+	_progress_check()
 	if GameState.is_unlocked(_order.recipe_id):
 		GameState.select_recipe(_order.recipe_id)
 	var skin := String(SKINS.get(_order.customer_name, "cust_alparslan"))

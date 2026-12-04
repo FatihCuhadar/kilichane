@@ -11,6 +11,7 @@ var _js_give_cb: JavaScriptObject
 var _js_broke_cb: JavaScriptObject
 var _js_fill_cb: JavaScriptObject
 var _js_slow_cb: JavaScriptObject
+var _js_save_cb: JavaScriptObject
 var _slow_scale: float = 1.0
 var _js_freeze_cb: JavaScriptObject
 
@@ -34,11 +35,14 @@ func _ready() -> void:
 		JavaScriptBridge.get_interface("window")._khBrokeCb = _js_broke_cb
 		_js_fill_cb = JavaScriptBridge.create_callback(_on_js_fill)
 		JavaScriptBridge.get_interface("window")._khFillCb = _js_fill_cb
+		_js_save_cb = JavaScriptBridge.create_callback(_on_js_save)
+		JavaScriptBridge.get_interface("window")._khSaveCb = _js_save_cb
 		_js_slow_cb = JavaScriptBridge.create_callback(_on_js_slow)
 		JavaScriptBridge.get_interface("window")._khSlowCb = _js_slow_cb
 		JavaScriptBridge.eval("""
 			window._khBroke = function(){ if (window._khBrokeCb) window._khBrokeCb(); };
 			window._khFill = function(){ if (window._khFillCb) window._khFillCb(); };
+			window._khSave = function(j){ if (window._khSaveCb) window._khSaveCb(j); };
 			window._khSlow = function(v){ if (window._khSlowCb) window._khSlowCb(v); };
 			window._khGive = function(n){ if (window._khGiveCb) window._khGiveCb(n); };
 			window._khFrozen = 0;
@@ -77,6 +81,16 @@ func _on_js_broke(_args: Array) -> void:
 	gs.stock.clear()
 	EventBus.gold_changed.emit(gs.gold)
 	EventBus.inventory_changed.emit()
+
+
+## Debug-only: write a raw save file (old / locked saves) for Continue tests.
+func _on_js_save(args: Array) -> void:
+	if args.is_empty():
+		return
+	var f := FileAccess.open("user://kilichane_save.json", FileAccess.WRITE)
+	if f:
+		f.store_string(String(args[0]))
+		f.close()
 
 
 ## Debug-only: slow motion so swing frames can be screenshotted on a slow test box.

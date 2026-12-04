@@ -14,6 +14,8 @@ func _ready() -> void:
 	_test_gamestate_loop()
 	_test_story()
 	_test_rescue()
+	_test_progress()
+	_test_unlock_table()
 	_test_art()
 	print("---")
 	print("Geçen: %d  Kalan hata: %d" % [_passed, _failed])
@@ -136,7 +138,7 @@ func _test_gamestate_loop() -> void:
 	_ok("Sv.2 pencere daha geniş", float(l2.get("window", 0)) > float(l1.get("window", 0)))
 	_ok("Sv.2 ısı daha yavaş kaçar", float(l2.get("heat_decay", 1)) < float(l1.get("heat_decay", 0)))
 	_ok("Sv.2 fire daha düşük", float(l2.get("waste", 1)) < float(l1.get("waste", 0)))
-	_ok("örs 2 mızrağı açar", GameState.is_unlocked("spear"))
+	_ok("örs 2 tek başına mızrağı açmaz (Bölüm 4)", not GameState.is_unlocked("spear"))
 	_ok("yatağan hâlâ kilitli", not GameState.is_unlocked("yatagan"))
 
 
@@ -210,6 +212,221 @@ func _test_rescue() -> void:
 	_ok("Sv.2'de çelikli tarif sipariş edilemez", not GameState.can_afford_recipe("expedition_spear"))
 	GameState.anvil_level = 3
 	_ok("Sv.3'te çelikli tarif karşılanabilir", GameState.can_afford_recipe("expedition_spear"))
+	GameState.reset_run()
+	GameState.delete_save()
+
+
+func _doable_by_actions(rid: String) -> bool:
+	## Plays the player's own buttons (buy ore, smelt, forge check) on the live state.
+	for _i in 40:
+		if GameState.has_item(rid) or GameState.can_forge(rid):
+			return true
+		var inputs: Dictionary = GameState.recipe(rid).get("inputs", {})
+		var acted := false
+		for k in inputs.keys():
+			var need := int(inputs[k]) - int(GameState.materials.get(k, 0))
+			if need <= 0:
+				continue
+			if String(k) == "steel":
+				if GameState.can_smelt_steel():
+					acted = GameState.smelt_steel()
+				else:
+					acted = GameState.buy_material("coal") if GameState.iron() >= 2 else GameState.buy_material("iron")
+			else:
+				acted = GameState.buy_material(String(k))
+			break
+		if not acted:
+			return false
+	return GameState.can_forge(rid)
+
+
+func _random_state(rng: RandomNumberGenerator) -> void:
+	GameState.reset_run()
+	GameState.anvil_level = rng.randi_range(1, 3)
+	GameState.chapter = rng.randi_range(1, 5)
+	GameState.reputation = rng.randi_range(0, 8)
+	GameState.sales_count = rng.randi_range(0, 20)
+	GameState._rebuild_unlocks(false)
+	GameState.gold = rng.randi_range(0, 120) if rng.randf() < 0.8 else rng.randi_range(0, 600)
+	for m in ["iron", "copper", "coal", "steel"]:
+		GameState.materials[m] = rng.randi_range(0, 4) if rng.randf() < 0.35 else 0
+	var ids := GameState.unlocked_ids()
+	for _i in rng.randi_range(0, 4):
+		var rid := String(ids[rng.randi_range(0, ids.size() - 1)])
+		GameState.stock.append({"recipe_id": rid, "quality": Quality.ORDER[rng.randi_range(0, Quality.ORDER.size() - 1)]})
+
+
+func _test_progress() -> void:
+	print("İlerleyebilirlik garantisi + kilitlenme taraması")
+	# 1) Fatih's exact state.
+	GameState.reset_run()
+	GameState.anvil_level = 2
+	GameState.chapter = 2
+	GameState._rebuild_unlocks(false)
+	GameState.gold = 1
+	GameState.stock = [{"recipe_id": "iron_knife", "quality": Quality.NORMAL}, {"recipe_id": "iron_knife", "quality": Quality.IYI}]
+	var o := Order.new()
+	o.recipe_id = "short_sword"
+	o.customer_name = "Alparslan"
+	_ok("Fatih durumu: elde iş yok, dövülemez, alınamaz (eski kilit)", not GameState.has_item("short_sword") and not GameState.can_forge("short_sword") and not GameState.can_afford_recipe("short_sword") and not GameState.is_stuck())
+	_ok("uyumsuz stokta ipucu nedenini söyler", GameState.deliver_hint(o).find("Demir Bıçak ×2") >= 0, GameState.deliver_hint(o))
+	_ok("çıkış: müşteri stoktakini alır", GameState.ensure_progress(o) == "stock" and GameState.has_item(o.recipe_id))
+	_ok("iyi kalite bıçak seçildi", String(GameState.best_item(o.recipe_id).get("quality", "")) == Quality.IYI)
+	var sold := GameState.sell_item(o)
+	_ok("stoktaki iş teslim edildi", bool(sold.get("ok", false)))
+	# 2) empty bag, broke, order unmakeable: swap or credit.
+	GameState.stock.clear()
+	o.recipe_id = "copper_dagger"
+	GameState.gold = 8
+	_ok("8 altın: bakır hançer yapılamaz", not GameState.order_is_doable("copper_dagger"))
+	var code := GameState.ensure_progress(o)
+	_ok("çıkış: yapılabilir siparişe dönüşür veya veresiye", code == "swap" or code == "credit", code)
+	_ok("sonuç sipariş yapılabilir", GameState.order_is_doable(o.recipe_id) or _doable_by_actions(o.recipe_id))
+	# 3) reject: reputation −1 (min 0), counts as a customer.
+	GameState.reset_run()
+	GameState.reputation = 3
+	var before := GameState.customers_today
+	var r := GameState.reject_order(o)
+	_ok("reddet: itibar −1", bool(r.get("ok", false)) and GameState.reputation == 2)
+	_ok("reddet: müşteri sayılır", GameState.customers_today == before + 1)
+	GameState.reputation = 0
+	GameState.reject_order(o)
+	_ok("itibar 0'ın altına inmez", GameState.reputation == 0)
+	# 4) randomized lock scan: states.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261204
+	var bad := 0
+	var scanned := 0
+	var by_code := {"": 0, "stock": 0, "swap": 0, "credit": 0}
+	for _n in 4000:
+		_random_state(rng)
+		var ids := GameState.unlocked_ids()
+		var ord := Order.new()
+		ord.recipe_id = String(ids[rng.randi_range(0, ids.size() - 1)])
+		var c := GameState.ensure_progress(ord)
+		by_code[c] = int(by_code.get(c, 0)) + 1
+		scanned += 1
+		var ok := GameState.is_unlocked(ord.recipe_id) or GameState.has_item(ord.recipe_id)
+		ok = ok and (GameState.has_item(ord.recipe_id) or _doable_by_actions(ord.recipe_id))
+		if not ok:
+			bad += 1
+			if bad <= 3:
+				print("    kilit: ", ord.recipe_id, " gold=", GameState.gold, " mats=", GameState.materials, " stock=", GameState.stock, " anvil=", GameState.anvil_level)
+	_ok("tarama: %d rastgele durumda hepsinde ilerleme eylemi var (%s)" % [scanned, str(by_code)], bad == 0, "kilitli=%d" % bad)
+	# 5) randomized lock scan: random play sequences (buy / forge anything / smelt / upgrade / deliver / reject).
+	var steps := 0
+	var locks := 0
+	for _run in 40:
+		GameState.reset_run()
+		GameState.stock.clear()
+		for day_i in 6:
+			GameState.customers_today = 0
+			for _cust in 4:
+				var order := LocalOrderSource.new().next_order()
+				GameState.ensure_progress(order)
+				for _a in rng.randi_range(0, 6):
+					# a careless player: random spending that ignores the order
+					match rng.randi_range(0, 5):
+						0: GameState.buy_material("iron")
+						1: GameState.buy_material("copper")
+						2: GameState.buy_material("coal")
+						3: GameState.upgrade_anvil()
+						4:
+							var rids := GameState.unlocked_ids()
+							var rr := String(rids[rng.randi_range(0, rids.size() - 1)])
+							if GameState.consume_for_forge(rr):
+								GameState.finish_forge(rr, [rng.randf(), rng.randf(), rng.randf(), rng.randf()])
+						5: GameState.smelt_steel()
+					GameState.ensure_progress(order)
+					steps += 1
+					var fine := GameState.has_item(order.recipe_id) or _doable_by_actions(order.recipe_id)
+					if not fine:
+						locks += 1
+				if GameState.has_item(order.recipe_id):
+					GameState.sell_item(order)
+				elif rng.randf() < 0.3:
+					GameState.reject_order(order)
+				else:
+					# honest effort: make it, then deliver
+					if _doable_by_actions(order.recipe_id) and GameState.consume_for_forge(order.recipe_id):
+						GameState.finish_forge(order.recipe_id, [0.8, 0.8, 0.8, 0.8])
+						GameState.sell_item(order)
+	_ok("simülasyon: %d adımda kilit yok" % steps, locks == 0, "kilitli=%d" % locks)
+	GameState.reset_run()
+	GameState.delete_save()
+
+
+func _test_unlock_table() -> void:
+	print("Silah açılma tablosu")
+	GameState.reset_run()
+	_ok("başlangıçta yalnız Kısa Kılıç açık", GameState.unlocked_ids() == ["short_sword"], str(GameState.unlocked_ids()))
+	GameState.anvil_level = 2
+	GameState._rebuild_unlocks(false)
+	_ok("Sv.2 tek başına silah açmaz (Bölüm 1)", GameState.unlocked_ids() == ["short_sword"], str(GameState.unlocked_ids()))
+	GameState.reset_run()
+	GameState.sales_count = 4
+	GameState.check_story()
+	_ok("Bölüm 2: Demir Bıçak", GameState.unlocked_ids() == ["short_sword", "iron_knife"], str(GameState.unlocked_ids()))
+	GameState.gold = 60
+	GameState.upgrade_anvil()
+	_ok("Bölüm 3: Bakır Hançer", GameState.chapter == 3 and GameState.is_unlocked("copper_dagger"))
+	_ok("Nal itibar 2 ister", not GameState.is_unlocked("horseshoe"))
+	GameState.reputation = 2
+	GameState._rebuild_unlocks(true)
+	_ok("itibar 2: Nal açıldı", GameState.is_unlocked("horseshoe"))
+	_ok("Mızrak/Kalkan Bölüm 4'te", not GameState.is_unlocked("spear") and not GameState.is_unlocked("shield"))
+	GameState.sold["copper_dagger"] = 1
+	GameState.check_story()
+	_ok("Bölüm 4: Mızrak", GameState.chapter == 4 and GameState.is_unlocked("spear"))
+	_ok("Kalkan itibar 3 ister", not GameState.is_unlocked("shield"))
+	GameState.reputation = 3
+	GameState._rebuild_unlocks(true)
+	_ok("itibar 3: Kalkan", GameState.is_unlocked("shield"))
+	_ok("Pala, Kazan Sv.3 bekler", not GameState.is_unlocked("pala") and not GameState.is_unlocked("cauldron"))
+	GameState.reputation = 5
+	GameState.gold = 500
+	GameState.upgrade_anvil()
+	_ok("Sv.3: Pala ve Kazan", GameState.is_unlocked("pala") and GameState.is_unlocked("cauldron"))
+	_ok("Bölüm 5: Sefer Mızrağı", GameState.chapter == 5 and GameState.is_unlocked("expedition_spear"))
+	_ok("Yatağan itibar 6 ister", not GameState.is_unlocked("yatagan"))
+	GameState.reputation = 6
+	GameState._rebuild_unlocks(true)
+	_ok("itibar 6: Yatağan (hepsi açık)", GameState.is_unlocked("yatagan") and GameState.locked_recipes().is_empty())
+	GameState.reputation = 0
+	GameState._rebuild_unlocks(false)
+	_ok("itibar düşse de silah geri kilitlenmez", GameState.is_unlocked("yatagan"))
+	# Orders only ask for unlocked recipes.
+	GameState.reset_run()
+	var src := LocalOrderSource.new()
+	var all_open := true
+	for _i in 300:
+		var od := src.next_order()
+		if od != null and not GameState.is_unlocked(od.recipe_id):
+			all_open = false
+	_ok("Bölüm 1: sipariş yalnız açık tariflerden", all_open)
+	GameState.reputation = 3
+	GameState.anvil_level = 3
+	GameState.chapter = 4
+	GameState.gold = 400
+	GameState._rebuild_unlocks(false)
+	var open_only := true
+	for _i in 400:
+		GameState.customers_today = 0
+		var od2 := src.next_order()
+		if od2 != null and not GameState.is_unlocked(od2.recipe_id):
+			open_only = false
+	_ok("Bölüm 4: sipariş yalnız açık tariflerden", open_only)
+	# Old save: stale unlock flags and a locked selected recipe are repaired on load.
+	GameState.reset_run()
+	GameState.anvil_level = 2
+	GameState.gold = 1
+	GameState.selected_recipe = "iron_knife"
+	GameState.unlocked = {"iron_knife": true, "horseshoe": true, "copper_dagger": true, "spear": true, "short_sword": true}
+	GameState.save_game()
+	GameState.reset_run()
+	_ok("eski kayıt yüklenir", GameState.load_game())
+	_ok("eski kayıtta silahlar yeni kurala göre (Bölüm 1: yalnız Kısa Kılıç)", GameState.unlocked_ids() == ["short_sword"], str(GameState.unlocked_ids()))
+	_ok("kilitli seçili tarif Kısa Kılıç'a döner", GameState.selected_recipe == "short_sword")
 	GameState.reset_run()
 	GameState.delete_save()
 
